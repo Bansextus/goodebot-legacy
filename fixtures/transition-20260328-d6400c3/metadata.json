@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260328-d6400c3",
+  "sourceRef": "d6400c33bd15692b4de7facf8e81a89072751856",
+  "sourceCommit": "d6400c33bd15692b4de7facf8e81a89072751856",
+  "sourceDate": "2026-03-28T00:13:30-04:00",
+  "sourceSubject": "v1.64 - harden large PROS import review and scan pipeline",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

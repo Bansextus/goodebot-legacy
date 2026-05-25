@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.1",
+  "sourceRef": "v2.1",
+  "sourceCommit": "1dd00a35eaa175702f1db67dd0d53f2d80adadf4",
+  "sourceDate": "2026-04-04T13:57:24-04:00",
+  "sourceSubject": "v2.1 Make Goodecode the default workspace flow",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

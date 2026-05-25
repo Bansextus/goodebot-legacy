@@ -1,0 +1,19 @@
+{
+  "legacyVersion": "transition-20260513-444e60c",
+  "sourceRef": "444e60cba12bb1e5b26cd502f1118dc50834b374",
+  "sourceCommit": "444e60cba12bb1e5b26cd502f1118dc50834b374",
+  "sourceDate": "2026-05-13T12:34:48-04:00",
+  "sourceSubject": "Merge branch 'main' of https://github.com/Bansextus/Goodebot",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "Goodebot_app/Sources/GoodebotMacUI/Views/App/RootView.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

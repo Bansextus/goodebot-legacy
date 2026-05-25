@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-da6dddc",
+  "sourceRef": "da6dddc644020f6a14b392cfba274c37b70de152",
+  "sourceCommit": "da6dddc644020f6a14b392cfba274c37b70de152",
+  "sourceDate": "2026-03-26T17:00:23-04:00",
+  "sourceSubject": "v1.50 - infer multi-brain adi links and cache goodecode loads",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

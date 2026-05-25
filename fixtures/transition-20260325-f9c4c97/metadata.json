@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-f9c4c97",
+  "sourceRef": "f9c4c9765b4925620ab3fd60b149d038a6867ac5",
+  "sourceCommit": "f9c4c9765b4925620ab3fd60b149d038a6867ac5",
+  "sourceDate": "2026-03-25T22:50:53-04:00",
+  "sourceSubject": "v1.40 - add file-based program import and home add flow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-46ede3b",
+  "sourceRef": "46ede3b7bd11f3c71d5f81b53e2c7c9a848ce69a",
+  "sourceCommit": "46ede3b7bd11f3c71d5f81b53e2c7c9a848ce69a",
+  "sourceDate": "2026-03-26T16:05:48-04:00",
+  "sourceSubject": "v1.49 - break vex import blueprint recursion",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

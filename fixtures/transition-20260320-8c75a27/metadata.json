@@ -1,0 +1,12 @@
+{
+  "legacyVersion": "transition-20260320-8c75a27",
+  "sourceRef": "8c75a27005fd6a245e4aee68bbb07953cbfea93d",
+  "sourceCommit": "8c75a27005fd6a245e4aee68bbb07953cbfea93d",
+  "sourceDate": "2026-03-20T02:23:52-04:00",
+  "sourceSubject": "Import Windows source snapshot",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md"
+  ]
+}

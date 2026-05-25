@@ -1,0 +1,6570 @@
+import Foundation
+
+open class TaheraModel {
+    public enum BuildChannel: String {
+        case commercial
+        case dev
+        case unknown
+    }
+
+    public enum ProjectOperation: String {
+        case build = "Build"
+        case upload = "Upload"
+        case buildUpload = "Build + Upload"
+    }
+
+    public enum ProjectOperationState {
+        case idle
+        case running(ProjectOperation)
+        case success(ProjectOperation)
+        case failed(ProjectOperation, Int32)
+    }
+
+    public struct OperationErrorInfo: Identifiable {
+        public let id = UUID()
+        public let title: String
+        public let message: String
+
+        public init(title: String, message: String) {
+            self.title = title
+            self.message = message
+        }
+    }
+
+    public enum RepoOperationState: Equatable {
+        case idle
+        case running
+        case success
+        case failed
+    }
+
+    @CorePublished public var currentSection: AppSection = .home
+    @CorePublished public var repoPath: String = ""
+    @CorePublished public var outputLog: String = ""
+    @CorePublished public var isBusy: Bool = false
+    @CorePublished public var readmeContent: String = ""
+    @CorePublished public var manualContent: String = ""
+    @CorePublished public var workspaceReady: Bool = false
+    @CorePublished public var workspaceMode: GoodebotWorkspaceMode = .none
+    @CorePublished public var workspaceName: String = "Goodebot"
+    @CorePublished public var repositorySelectionStatus: String = ""
+
+    @CorePublished public var projects: [ProsProject] = TaheraModel.defaultProjects()
+    @CorePublished public var detectedMotorsByProject: [String: [ProsDetectedMotor]] = [:]
+    @CorePublished public var detectedMotorStatusByProject: [String: String] = [:]
+
+    @CorePublished public var sdPath: String = "/Volumes/MICROBONK"
+    @CorePublished public var sdMounted: Bool = false
+
+    @CorePublished public var brainDetected: Bool = false
+    @CorePublished public var brainPort: String = ""
+
+    @CorePublished public var portMap: PortMap = PortMap()
+    @CorePublished public var portMapStatus: String = ""
+    @CorePublished public var portMapProjectRelativePath: String = ""
+    @CorePublished public var driveControlMode: DriveControlMode = .tank
+    @CorePublished public var driveInverted: Bool = true
+    @CorePublished public var driveSpeed: Int = 127
+    @CorePublished public var intakeSpeed: Int = 127
+    @CorePublished public var outakeSpeed: Int = 127
+    @CorePublished public var controllerMapping: [ControllerAction: ControllerButton] =
+        Dictionary(uniqueKeysWithValues: ControllerAction.allCases.map { ($0, $0.defaultButton) })
+    @CorePublished public var controllerMappingStatus: String = ""
+    @CorePublished public var controllerMappingProgram: ControllerMappingProgram = .goodebotSequence
+    @CorePublished public var plannerDriveControlMode: DriveControlMode = .arcade2
+    @CorePublished public var plannerDriveInverted: Bool = true
+    @CorePublished public var plannerDriveSpeed: Int = 127
+    @CorePublished public var plannerIntakeSpeed: Int = 127
+    @CorePublished public var plannerOutakeSpeed: Int = 127
+    @CorePublished public var plannerControllerMapping: [PlannerControllerAction: ControllerButton] =
+        Dictionary(uniqueKeysWithValues: PlannerControllerAction.allCases.map { ($0, $0.defaultButton) })
+    @CorePublished public var plannerControllerMappingStatus: String = ""
+    @CorePublished public var buildAllInProgress: Bool = false
+    @CorePublished public var uploadAllInProgress: Bool = false
+    @CorePublished public var buildUploadAllInProgress: Bool = false
+    @CorePublished public var bulkOperationStatus: String = "Idle"
+
+    // Password wall for repository settings/GitHub tools.
+    @CorePublished public var repoSettingsUnlocked: Bool = false
+    @CorePublished public var repoSettingsPasswordConfigured: Bool = false
+    @CorePublished public var repoSettingsPasswordInput: String = ""
+    @CorePublished public var repoSettingsNewPassword: String = ""
+    @CorePublished public var repoSettingsNewPasswordConfirm: String = ""
+    @CorePublished public var repoSettingsAuthError: String = ""
+
+    @CorePublished public var gitCommitMessage: String = ""
+    @CorePublished public var gitTag: String = ""
+    @CorePublished public var gitTagMessage: String = ""
+    @CorePublished public var gitReleaseTitle: String = ""
+    @CorePublished public var gitReleaseNotes: String = ""
+    @CorePublished public var githubToken: String = ""
+    @CorePublished public var releaseLog: String = ""
+    @CorePublished public var releaseStatusMessage: String = ""
+    @CorePublished public var releaseStatusIsSuccess: Bool = false
+    @CorePublished public var gitCommitState: RepoOperationState = .idle
+    @CorePublished public var gitPushState: RepoOperationState = .idle
+    @CorePublished public var gitTagState: RepoOperationState = .idle
+    @CorePublished public var gitTagPushState: RepoOperationState = .idle
+    @CorePublished public var gitReleaseState: RepoOperationState = .idle
+    @CorePublished public var projectOperationState: [String: ProjectOperationState] = [:]
+
+    @CorePublished public var githubDisplayName: String = ""
+    @CorePublished public var githubEmail: String = ""
+    @CorePublished public var githubUsername: String = ""
+    @CorePublished public var githubAuthLoggedIn: Bool = false
+    @CorePublished public var githubAuthStatus: String = ""
+    public var fileSystem: FileSystemProvider
+    public var fileDialogProvider: FileDialogProvider?
+    public var controllerInputProvider: ControllerInputProvider?
+
+    private let repoSettingsPasswordDefaultsKey = "goodebot.repoSettingsPassword"
+    private let githubDisplayNameDefaultsKey = "goodebot.githubDisplayName"
+    private let githubEmailDefaultsKey = "goodebot.githubEmail"
+    private let controllerMappingFileName = "controller_mapping.txt"
+    private let portMapFileName = "port_map.txt"
+    private let workspaceBlueprintFileName = "goodebot_workspace_blueprint.json"
+    private let setupSeenDefaultsKey = "goodebot.hasSeenUnifiedSetup"
+    private let lastRepoPathDefaultsKey = "goodebot.lastRepoPath"
+    private let autoSaveDefaultsKey = "goodebot.autoSaveEnabled"
+    private let busyQueue = DispatchQueue(label: "TaheraModel.BusyQueue")
+    private let maxOutputLogCharacters = 120_000
+    private let buildTimeoutSeconds: TimeInterval = 900
+    private let uploadTimeoutSeconds: TimeInterval = 300
+    private let prosProjectFileName = "project.pros"
+    private let motorScanFileExtensions: Set<String> = ["c", "cc", "cpp", "cxx", "h", "hh", "hpp", "hxx", "v5cpp", "v5python"]
+    private let motorScanSkippedDirectoryNames: Set<String> = [
+        ".git",
+        ".build",
+        ".swiftpm",
+        ".vscode",
+        "build",
+        "bin",
+        "__pycache__"
+    ]
+    private let prosMotorDeclarationRegex = try! NSRegularExpression(
+        pattern: #"(?:pros::)?Motor\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*(?:pros::)?Motor)?\s*\(\s*([^,\)\n]+)"#
+    )
+    private let prosMotorGroupDeclarationRegex = try! NSRegularExpression(
+        pattern: #"(?:pros::)?MotorGroup\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*(?:pros::)?MotorGroup)?\s*\(\s*\{([^}]*)\}"#
+    )
+    private let ezDriveDeclarationRegex = try! NSRegularExpression(
+        pattern: #"ez::Drive\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\{([^}]*)\}\s*,\s*\{([^}]*)\}"#
+    )
+    private let vexcodeMotorDeclarationRegex = try! NSRegularExpression(
+        pattern: #"(?mi)\bmotor\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*motor\s*\(\s*([^,\)\n]+)(?:\s*,[^,\)\n]+)?\s*,\s*(true|false)"#
+    )
+    private var busyCount = 0
+    public var virtualBrain: VirtualBrainCore
+    public let buildChannel: BuildChannel
+    public let buildStamp: String
+
+    public init(
+        virtualBrain: VirtualBrainCore = VirtualBrainCore(),
+        fileSystem: FileSystemProvider = DefaultFileSystemProvider()
+    ) {
+        self.virtualBrain = virtualBrain
+        self.fileSystem = fileSystem
+        buildChannel = Self.detectBuildChannel()
+        buildStamp = Self.detectBuildStamp()
+        repoPath = resolveInitialRepoPath()
+        if !repoPath.isEmpty {
+            normalizeProjectPathsForCurrentRepo()
+        }
+        loadRepositorySettingsDefaults()
+        refreshPortMapSelection()
+        appendLog("Workspace: \(repoPath.isEmpty ? "<create/import launch>" : repoPath)")
+        appendLog("Build channel: \(buildChannel.rawValue)")
+        if !buildStamp.isEmpty {
+            appendLog("Build stamp: \(buildStamp)")
+        }
+        if Self.forceCreateImportLaunch() {
+            appendLog("Startup mode: create/import")
+        }
+        refreshSDStatus()
+        refreshBrainStatus()
+        if repoPath.isEmpty {
+            readmeContent = "Open or create a workspace to load README.md."
+            manualContent = "Open or create a workspace to load MANUAL.md."
+        } else {
+            loadReadme()
+            loadManual()
+            loadPortMapFromRepoIfAvailable()
+            loadControllerMappingFromRepo()
+            loadPlannerControllerMapping(from: plannerControllerMappingRepoPath(), sourceName: "repo")
+            virtualBrain.setDefaultVirtualSDPath(for: repoPath)
+        }
+        if buildChannel == .dev {
+            workspaceReady = true
+            workspaceMode = .none
+        }
+    }
+
+    public var autoSaveEnabled: Bool {
+        UserDefaults.standard.bool(forKey: autoSaveDefaultsKey)
+    }
+
+    private func setAutoSaveEnabled(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: autoSaveDefaultsKey)
+    }
+
+    private func persistRepoPath(_ path: String) {
+        UserDefaults.standard.set(path, forKey: lastRepoPathDefaultsKey)
+    }
+
+    private func projectNameOverridesKey(for path: String) -> String {
+        let normalized = normalizedPath(path)
+        return "Goodebot.ProjectNameOverrides.\(normalized)"
+    }
+
+    private func loadProjectNameOverrides() -> [String: String] {
+        let key = projectNameOverridesKey(for: repoPath)
+        guard let data = UserDefaults.standard.string(forKey: key)?.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        return decoded
+    }
+
+    private func persistProjectNameOverrides(_ overrides: [String: String]) {
+        let key = projectNameOverridesKey(for: repoPath)
+        guard let data = try? JSONEncoder().encode(overrides),
+              let encoded = String(data: data, encoding: .utf8) else {
+            return
+        }
+        UserDefaults.standard.set(encoded, forKey: key)
+    }
+
+    private func applyProjectNameOverrides() {
+        let overrides = loadProjectNameOverrides()
+        guard !overrides.isEmpty else { return }
+        projects = projects.map { project in
+            var updated = project
+            if let nameOverride = overrides[project.relativePath] {
+                updated.name = nameOverride
+            }
+            return updated
+        }
+    }
+
+    private static func detectBuildChannel() -> BuildChannel {
+        if let infoValue = Bundle.main.object(forInfoDictionaryKey: "GoodebotBuildChannel") as? String {
+            let lower = infoValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if lower == BuildChannel.commercial.rawValue {
+                return .commercial
+            }
+            if lower == BuildChannel.dev.rawValue {
+                return .dev
+            }
+        }
+
+        let env = ProcessInfo.processInfo.environment["GOODEBOT_BUILD_CHANNEL"]?.lowercased() ?? ""
+        if env == BuildChannel.commercial.rawValue {
+            return .commercial
+        }
+        if env == BuildChannel.dev.rawValue {
+            return .dev
+        }
+        return .unknown
+    }
+
+    private static func detectBuildStamp() -> String {
+        if let infoValue = Bundle.main.object(forInfoDictionaryKey: "GoodebotBuildStamp") as? String {
+            return infoValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return ""
+    }
+
+    private static func forceCreateImportLaunch() -> Bool {
+        if let infoValue = Bundle.main.object(forInfoDictionaryKey: "GoodebotForceCreateImportLaunch") as? Bool {
+            return infoValue
+        }
+        if let infoValue = Bundle.main.object(forInfoDictionaryKey: "GoodebotForceCreateImportLaunch") as? String {
+            let normalized = infoValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return ["1", "true", "yes", "on"].contains(normalized)
+        }
+        let env = ProcessInfo.processInfo.environment["GOODEBOT_FORCE_CREATE_IMPORT_LAUNCH"]?.lowercased() ?? ""
+        return ["1", "true", "yes", "on"].contains(env)
+    }
+
+    private static func defaultProjects() -> [ProsProject] {
+        [
+            ProsProject(name: "Intake Outake Pushback Bot", relativePath: "Pros projects/Tahera_Project", slot: 1),
+            ProsProject(name: "Auton Planner", relativePath: "Pros projects/Auton_Planner_PROS", slot: 2),
+            ProsProject(name: "Image Selector", relativePath: "Pros projects/Image Selector", slot: 3),
+            ProsProject(name: "Drive Practice", relativePath: "Pros projects/Basic_Bonkers_PROS", slot: 4),
+            ProsProject(name: "Port Diagnostics", relativePath: "Pros projects/Port_Health_PROS", slot: 5)
+        ]
+    }
+
+    public func unlockRepositorySettings() {
+        let entered = repoSettingsPasswordInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let stored = storedRepoSettingsPassword() else {
+            repoSettingsPasswordConfigured = false
+            repoSettingsUnlocked = true
+            repoSettingsAuthError = ""
+            repoSettingsPasswordInput = ""
+            return
+        }
+
+        if entered == stored {
+            repoSettingsUnlocked = true
+            repoSettingsAuthError = ""
+            repoSettingsPasswordInput = ""
+            appendLog("Repository settings unlocked")
+        } else {
+            repoSettingsUnlocked = false
+            repoSettingsAuthError = "Incorrect password"
+        }
+    }
+
+    public func lockRepositorySettings() {
+        repoSettingsUnlocked = false
+        repoSettingsPasswordInput = ""
+        repoSettingsAuthError = ""
+    }
+
+    public func configureRepositoryAccess() {
+        let newPassword = repoSettingsNewPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+        let confirmPassword = repoSettingsNewPasswordConfirm.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard newPassword.count >= 6 else {
+            repoSettingsAuthError = "Password must be at least 6 characters."
+            return
+        }
+        guard newPassword == confirmPassword else {
+            repoSettingsAuthError = "Passwords do not match."
+            return
+        }
+
+        UserDefaults.standard.set(newPassword, forKey: repoSettingsPasswordDefaultsKey)
+        repoSettingsPasswordConfigured = true
+        repoSettingsUnlocked = true
+        repoSettingsNewPassword = ""
+        repoSettingsNewPasswordConfirm = ""
+        repoSettingsPasswordInput = ""
+        repoSettingsAuthError = ""
+        appendLog("Repository settings password configured.")
+    }
+
+    public func updateRepositoryPassword() {
+        configureRepositoryAccess()
+    }
+
+    public func saveGitHubSignIn() {
+        let name = githubDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = githubEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        UserDefaults.standard.set(name, forKey: githubDisplayNameDefaultsKey)
+        UserDefaults.standard.set(email, forKey: githubEmailDefaultsKey)
+
+        if !name.isEmpty {
+            runCommand([gitExecutable(), "config", "user.name", name], cwd: repoPath, label: "git config user.name", timeoutSeconds: 20, nonInteractive: true)
+        }
+        if !email.isEmpty {
+            runCommand([gitExecutable(), "config", "user.email", email], cwd: repoPath, label: "git config user.email", timeoutSeconds: 20, nonInteractive: true)
+        }
+
+        DispatchQueue.main.async {
+            self.githubDisplayName = name
+            self.githubEmail = email
+            self.githubAuthStatus = "Git commit identity saved."
+        }
+        appendLog("Git commit identity saved.")
+    }
+
+    public func refreshGitHubCLIAuthStatus() {
+        guard let ghPath = ghExecutablePath() else {
+            DispatchQueue.main.async {
+                self.githubAuthLoggedIn = false
+                self.githubUsername = ""
+                self.githubAuthStatus = "GitHub CLI not found."
+            }
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.githubAuthStatus = "Checking GitHub CLI session..."
+        }
+
+        runCommandCapture(
+            [ghPath, "auth", "status", "--hostname", "github.com"],
+            cwd: repoPath,
+            label: "gh auth status",
+            timeoutSeconds: 30,
+            nonInteractive: true
+        ) { status, output in
+            let detail = self.firstMeaningfulLine(output)
+            let username = self.parseGitHubUsername(from: output) ?? ""
+            DispatchQueue.main.async {
+                if status == 0 {
+                    self.githubAuthLoggedIn = true
+                    self.githubUsername = username
+                    self.githubAuthStatus = detail.isEmpty ? "GitHub CLI authenticated." : detail
+                } else {
+                    self.githubAuthLoggedIn = false
+                    self.githubUsername = ""
+                    self.githubAuthStatus = detail.isEmpty ? "GitHub CLI not authenticated." : detail
+                }
+            }
+        }
+    }
+
+    public func startGitHubWebsiteSignIn() {
+        guard let ghPath = ghExecutablePath() else {
+            DispatchQueue.main.async {
+                self.githubAuthStatus = "GitHub CLI not found."
+            }
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.githubAuthStatus = "Starting GitHub sign-in..."
+        }
+
+        runCommandCapture(
+            [ghPath, "auth", "login", "--hostname", "github.com", "--web"],
+            cwd: repoPath,
+            label: "gh auth login --web",
+            timeoutSeconds: 300,
+            nonInteractive: false
+        ) { _, _ in
+            self.refreshGitHubCLIAuthStatus()
+        }
+    }
+
+    public func signOutGitHubWebsiteSession() {
+        guard let ghPath = ghExecutablePath() else {
+            DispatchQueue.main.async {
+                self.githubAuthStatus = "GitHub CLI not found."
+            }
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.githubAuthStatus = "Signing out..."
+        }
+
+        runCommandCapture(
+            [ghPath, "auth", "logout", "--hostname", "github.com", "--yes"],
+            cwd: repoPath,
+            label: "gh auth logout",
+            timeoutSeconds: 60,
+            nonInteractive: true
+        ) { _, _ in
+            self.refreshGitHubCLIAuthStatus()
+        }
+    }
+
+    public func appendLog(_ text: String) {
+        DispatchQueue.main.async {
+            self.outputLog.append(text + "\n")
+            if self.outputLog.count > self.maxOutputLogCharacters {
+                let overflow = self.outputLog.count - self.maxOutputLogCharacters
+                self.outputLog.removeFirst(overflow)
+            }
+        }
+    }
+
+    public func clearReleaseLog() {
+        DispatchQueue.main.async {
+            self.releaseLog = ""
+        }
+    }
+
+    public var forcesCreateImportLaunch: Bool {
+        Self.forceCreateImportLaunch()
+    }
+
+    private func storedRepoSettingsPassword() -> String? {
+        let stored = UserDefaults.standard.string(forKey: repoSettingsPasswordDefaultsKey)
+        let trimmed = stored?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func loadRepositorySettingsDefaults() {
+        let hasPassword = storedRepoSettingsPassword() != nil
+        repoSettingsPasswordConfigured = hasPassword
+        repoSettingsUnlocked = !hasPassword
+        githubDisplayName = UserDefaults.standard.string(forKey: githubDisplayNameDefaultsKey) ?? ""
+        githubEmail = UserDefaults.standard.string(forKey: githubEmailDefaultsKey) ?? ""
+    }
+
+    private func refreshPortMapSelection() {
+        guard !projects.isEmpty else {
+            portMapProjectRelativePath = ""
+            return
+        }
+        if portMapProjectRelativePath.isEmpty
+            || !projects.contains(where: { $0.relativePath == portMapProjectRelativePath }) {
+            portMapProjectRelativePath = projects[0].relativePath
+        }
+    }
+
+    private func parseGitHubUsername(from output: String) -> String? {
+        for line in output.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let lower = trimmed.lowercased()
+            if let range = lower.range(of: "logged in to github.com as") {
+                let remainder = trimmed[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+                if !remainder.isEmpty {
+                    return remainder
+                }
+            }
+        }
+        return nil
+    }
+
+    public func selectRepository(at folderPath: String) -> String? {
+        let normalized = normalizedPath(folderPath)
+        guard isDirectory(normalized) else {
+            return "Selected folder does not exist."
+        }
+
+        repoPath = normalized
+        persistRepoPath(normalized)
+        setAutoSaveEnabled(false)
+        workspaceName = URL(fileURLWithPath: normalized).lastPathComponent
+        virtualBrain.setDefaultVirtualSDPath(for: repoPath)
+
+        let discovered = discoverProsProjects(in: normalized)
+        if discovered.isEmpty {
+            normalizeProjectPathsForCurrentRepo()
+            workspaceMode = .none
+            workspaceReady = true
+            repositorySelectionStatus = "Repository selected (no PROS projects discovered)."
+            appendLog("Repository selected: \(normalized) (no PROS projects discovered)")
+        } else {
+            projects = discovered
+            applyProjectNameOverrides()
+            detectedMotorsByProject = [:]
+            detectedMotorStatusByProject = [:]
+            workspaceMode = .importedEZTemplate
+            workspaceReady = true
+            repositorySelectionStatus = "Repository selected with \(discovered.count) PROS project(s)."
+            appendLog("Repository selected: \(normalized)")
+            appendLog("Projects discovered: \(discovered.count)")
+        }
+
+        loadReadme()
+        loadManual()
+        refreshPortMapSelection()
+        loadPortMapFromRepoIfAvailable()
+        loadControllerMappingFromRepo()
+        loadPlannerControllerMapping(from: plannerControllerMappingRepoPath(), sourceName: "selected repository")
+        syncPlannerConfigurationToPrimaryControls()
+        return nil
+    }
+
+    public func renameProject(relativePath: String, newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        guard let index = projects.firstIndex(where: { $0.relativePath == relativePath }) else { return }
+        projects[index].name = trimmed
+        var overrides = loadProjectNameOverrides()
+        overrides[relativePath] = trimmed
+        persistProjectNameOverrides(overrides)
+        appendLog("Project renamed: \(relativePath) -> \(trimmed)")
+    }
+
+    public func selectAutoDetectedRepository() -> String? {
+        selectRepository(at: resolveInitialRepoPath())
+    }
+
+    public func importEZTemplateWorkspace(from folderPath: String) -> String? {
+        let normalized = normalizedPath(folderPath)
+        guard isDirectory(normalized) else {
+            return "Selected folder does not exist."
+        }
+
+        let discovered = discoverProsProjects(in: normalized)
+        guard !discovered.isEmpty else {
+            return "No PROS projects were found. Select a folder that contains project.pros + src/main.cpp."
+        }
+
+        repoPath = normalized
+        persistRepoPath(normalized)
+        setAutoSaveEnabled(false)
+        projects = discovered
+        applyProjectNameOverrides()
+        detectedMotorsByProject = [:]
+        detectedMotorStatusByProject = [:]
+        workspaceName = URL(fileURLWithPath: normalized).lastPathComponent
+        workspaceMode = .importedEZTemplate
+        workspaceReady = true
+        currentSection = .home
+        virtualBrain.setDefaultVirtualSDPath(for: repoPath)
+
+        appendLog("Imported EZ Template workspace from: \(normalized)")
+        appendLog("Projects discovered: \(discovered.count)")
+        refreshPortMapSelection()
+        loadPortMapFromRepoIfAvailable()
+        loadControllerMappingFromRepo()
+        loadPlannerControllerMapping(from: plannerControllerMappingRepoPath(), sourceName: "imported workspace")
+        syncPlannerConfigurationToPrimaryControls()
+        configureAutonPlannerFromImportedProjects(discovered, sourceName: "imported workspace")
+        _ = applyInterBrainPacketTemplateForCurrentWorkspace(force: false)
+        return nil
+    }
+
+    private struct WorkspaceProjectTemplate {
+        let directoryName: String
+        let displayName: String
+    }
+
+    private func workspaceBlueprintURL(rootURL: URL? = nil) -> URL? {
+        let workspaceRoot = rootURL?.path ?? repoPath
+        guard !workspaceRoot.isEmpty else {
+            return nil
+        }
+        return URL(fileURLWithPath: workspaceRoot)
+            .appendingPathComponent("Developer Extras")
+            .appendingPathComponent(workspaceBlueprintFileName)
+    }
+
+    private func desiredProjects(for blueprint: GoodebotWorkspaceBlueprint) -> [WorkspaceProjectTemplate] {
+        var templates: [WorkspaceProjectTemplate] = []
+        if blueprint.setupMode == .multiBrain {
+            let brainCount = min(8, max(2, blueprint.multiBrainCount))
+            for index in 0..<brainCount {
+                templates.append(
+                    WorkspaceProjectTemplate(
+                        directoryName: multiBrainProjectName(at: index),
+                        displayName: multiBrainProjectDisplayName(at: index)
+                    )
+                )
+            }
+        } else {
+            templates.append(
+                WorkspaceProjectTemplate(
+                    directoryName: "Sequence_PROS",
+                    displayName: "Intake Outake Pushback Bot"
+                )
+            )
+        }
+
+        if blueprint.modules.includeAutonPlanner {
+            templates.append(WorkspaceProjectTemplate(directoryName: "Auton_Planner_PROS", displayName: "Auton Planner"))
+        }
+        if blueprint.modules.includeImageSelector {
+            templates.append(WorkspaceProjectTemplate(directoryName: "Image_Selector_PROS", displayName: "Image Selector"))
+        }
+        if blueprint.modules.includePortDiagnostics {
+            templates.append(WorkspaceProjectTemplate(directoryName: "Port_Diagnostics_PROS", displayName: "Port Diagnostics"))
+        }
+
+        return templates
+    }
+
+    private func ensureWorkspaceProjects(at prosRoot: URL, blueprint: GoodebotWorkspaceBlueprint) -> [ProsProject] {
+        let templates = desiredProjects(for: blueprint)
+        var generatedProjects: [ProsProject] = []
+        for (offset, template) in templates.enumerated() {
+            let projectURL = prosRoot.appendingPathComponent(template.directoryName)
+            appendLog("Generating fresh PROS scaffold for \(template.displayName).")
+            writeStarterProject(at: projectURL, projectName: template.displayName, blueprint: blueprint)
+            generatedProjects.append(
+                ProsProject(
+                    name: template.displayName,
+                    relativePath: "Pros projects/\(template.directoryName)",
+                    slot: offset + 1
+                )
+            )
+        }
+        return generatedProjects
+    }
+
+    private func deduplicatedPorts(_ ports: [Int]) -> [Int] {
+        var seen = Set<Int>()
+        return ports.compactMap { port in
+            guard (1...21).contains(port), seen.insert(port).inserted else {
+                return nil
+            }
+            return port
+        }
+    }
+
+    private func defaultBlueprintPorts() -> [GoodebotPortConfig] {
+        (1...21).map(GoodebotPortConfig.defaults(port:))
+    }
+
+    private func inferredModuleSelection() -> GoodebotModuleSelection {
+        let relativePaths = Set(projects.map { $0.relativePath.lowercased() })
+        return GoodebotModuleSelection(
+            includeAutonPlanner: relativePaths.contains(where: { $0.contains("auton_planner_pros") }),
+            includeImageSelector: relativePaths.contains(where: { $0.contains("image_selector_pros") || $0.contains("image selector") }),
+            includePortDiagnostics: relativePaths.contains(where: { $0.contains("port_diagnostics_pros") || $0.contains("port_health_pros") })
+        )
+    }
+
+    private func inferredMultiBrainCount() -> Int {
+        let roles = projects.filter { interBrainRole(for: $0) != nil || $0.relativePath.lowercased().contains("project-brain-") }
+        return max(2, roles.count)
+    }
+
+    private func loadWorkspaceBlueprintDocument() -> GoodebotWorkspaceBlueprint? {
+        guard let blueprintURL = workspaceBlueprintURL(),
+              let data = try? Data(contentsOf: blueprintURL),
+              let document = try? JSONDecoder().decode(GoodebotWorkspaceBlueprintDocument.self, from: data) else {
+            return nil
+        }
+        return document.makeBlueprint()
+    }
+
+    private func saveWorkspaceBlueprintDocument(_ blueprint: GoodebotWorkspaceBlueprint, rootURL: URL? = nil) {
+        guard let blueprintURL = workspaceBlueprintURL(rootURL: rootURL) else {
+            return
+        }
+
+        do {
+            let parent = blueprintURL.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+            let document = GoodebotWorkspaceBlueprintDocument(blueprint: blueprint)
+            let data = try JSONEncoder().encode(document)
+            try data.write(to: blueprintURL, options: .atomic)
+            appendLog("Workspace blueprint saved: \(blueprintURL.path)")
+        } catch {
+            appendLog("Workspace blueprint save failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadWorkspaceAutonSequence() -> [GoodebotBlueprintAutonStep]? {
+        guard let blueprintURL = workspaceBlueprintURL() else {
+            return nil
+        }
+        let planURL = blueprintURL.deletingLastPathComponent()
+            .appendingPathComponent("VirtualBrainSD")
+            .appendingPathComponent("auton_plans_slot1.txt")
+        guard let contents = try? String(contentsOf: planURL, encoding: .utf8) else {
+            return nil
+        }
+        let steps = GoodebotAutonPlanBuilder.steps(fromPlanText: contents)
+        return steps.isEmpty ? nil : steps
+    }
+
+    private func mergedBlueprintPorts(from base: [GoodebotPortConfig]) -> [GoodebotPortConfig] {
+        var byPort = Dictionary(uniqueKeysWithValues: defaultBlueprintPorts().map { ($0.port, $0) })
+        for config in base where (1...21).contains(config.port) {
+            byPort[config.port] = config
+        }
+
+        func applyMotor(_ portValue: PortValue, preferredGroup: GoodebotMotorGroup) {
+            guard (1...21).contains(portValue.value) else { return }
+            var config = byPort[portValue.value] ?? GoodebotPortConfig.defaults(port: portValue.value)
+            config.deviceType = .motor
+            config.reversed = portValue.reversed
+            config.group = config.group == .other ? preferredGroup : config.group
+            byPort[portValue.value] = config
+        }
+
+        applyMotor(portMap.leftOuter1, preferredGroup: .drive)
+        applyMotor(portMap.leftOuter2, preferredGroup: .drive)
+        applyMotor(portMap.leftMiddle, preferredGroup: .drive)
+        applyMotor(portMap.rightOuter1, preferredGroup: .drive)
+        applyMotor(portMap.rightOuter2, preferredGroup: .drive)
+        applyMotor(portMap.rightMiddle, preferredGroup: .drive)
+        applyMotor(portMap.intakeLeft, preferredGroup: .intake)
+
+        if (1...21).contains(portMap.intakeRight.value) {
+            let existingGroup = byPort[portMap.intakeRight.value]?.group
+            applyMotor(portMap.intakeRight, preferredGroup: existingGroup == .intake ? .intake : .outake)
+        }
+
+        applyMotor(portMap.eject, preferredGroup: .eject)
+
+        if (1...21).contains(portMap.pneumatic.value) {
+            var config = byPort[portMap.pneumatic.value] ?? GoodebotPortConfig.defaults(port: portMap.pneumatic.value)
+            config.deviceType = .pneumatic
+            config.reversed = portMap.pneumatic.reversed
+            config.group = .other
+            byPort[portMap.pneumatic.value] = config
+        }
+
+        return (1...21).compactMap { byPort[$0] }
+    }
+
+    private func inferredWorkspaceBlueprint() -> GoodebotWorkspaceBlueprint {
+        let setupMode: GoodebotSetupMode = isMultiBrainWorkspace() ? .multiBrain : .standard
+        return GoodebotWorkspaceBlueprint(
+            workspaceName: workspaceName,
+            ports: mergedBlueprintPorts(from: []),
+            modules: inferredModuleSelection(),
+            setupMode: setupMode,
+            multiBrainCount: setupMode == .multiBrain ? inferredMultiBrainCount() : 1,
+            runtime: setupMode == .multiBrain ? .goodebot : .ezTemplate,
+            imuPort: min(max(portMap.imu, 1), 21),
+            driveMode: driveControlMode,
+            driveInverted: driveInverted,
+            driveLeftPorts: deduplicatedPorts([portMap.leftOuter1.value, portMap.leftOuter2.value, portMap.leftMiddle.value]),
+            driveRightPorts: deduplicatedPorts([portMap.rightOuter1.value, portMap.rightOuter2.value, portMap.rightMiddle.value]),
+            controllerMapping: controllerMapping,
+            autonSequence: loadWorkspaceAutonSequence() ?? [
+                GoodebotBlueprintAutonStep(action: .driveForward),
+                GoodebotBlueprintAutonStep(action: .wait)
+            ]
+        )
+    }
+
+    private func normalizedWorkspaceBlueprint(_ blueprint: GoodebotWorkspaceBlueprint) -> GoodebotWorkspaceBlueprint {
+        var normalized = blueprint
+        var portsByNumber = Dictionary(uniqueKeysWithValues: defaultBlueprintPorts().map { ($0.port, $0) })
+        for port in blueprint.ports where (1...21).contains(port.port) {
+            portsByNumber[port.port] = port
+        }
+        normalized.ports = (1...21).compactMap { portsByNumber[$0] }
+        normalized.driveLeftPorts = deduplicatedPorts(blueprint.driveLeftPorts)
+        normalized.driveRightPorts = deduplicatedPorts(blueprint.driveRightPorts)
+        normalized.imuPort = min(max(blueprint.imuPort, 1), 21)
+        normalized.multiBrainCount = blueprint.setupMode == .multiBrain ? min(8, max(2, blueprint.multiBrainCount)) : 1
+        if normalized.setupMode == .multiBrain {
+            normalized.runtime = .goodebot
+        }
+        for action in ControllerAction.allCases where normalized.controllerMapping[action] == nil {
+            normalized.controllerMapping[action] = action.defaultButton
+        }
+        if normalized.autonSequence.isEmpty {
+            normalized.autonSequence = [
+                GoodebotBlueprintAutonStep(action: .driveForward),
+                GoodebotBlueprintAutonStep(action: .wait)
+            ]
+        }
+        let trimmedName = blueprint.workspaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.workspaceName = trimmedName.isEmpty ? "Goodebot" : trimmedName
+        normalized.operatorButtons = blueprint.operatorButtons.enumerated().map { index, button in
+            normalizedOperatorButton(button, index: index)
+        }
+        return normalized
+    }
+
+    private func normalizedOperatorButton(_ button: GoodebotOperatorButtonBlueprint, index: Int) -> GoodebotOperatorButtonBlueprint {
+        var normalized = button
+        let fallbackTitle = defaultScreenButtonTitle(for: button.actionKind, action: button.action, value: button.value, argument: button.argument)
+        let trimmedTitle = button.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.title = trimmedTitle.isEmpty ? fallbackTitle : trimmedTitle
+        normalized.argument = button.argument.trimmingCharacters(in: .whitespacesAndNewlines)
+        normalized.positionX = min(max(button.positionX, 0.08), 0.92)
+        normalized.positionY = min(max(button.positionY, 0.10), 0.90)
+        normalized.width = min(max(button.width, 0.16), 0.54)
+        normalized.height = min(max(button.height, 0.12), 0.28)
+        if normalized.tintHex.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            normalized.tintHex = defaultScreenButtonTintHex(for: button.actionKind)
+        }
+
+        if button.positionX == 0.20 && button.positionY == 0.20 && index > 0 {
+            let row = index / 2
+            let column = index % 2
+            normalized.positionX = min(0.82, 0.28 + (Double(column) * 0.34))
+            normalized.positionY = min(0.80, 0.22 + (Double(row) * 0.22))
+        }
+
+        return normalized
+    }
+
+    private func defaultScreenButtonTitle(
+        for kind: GoodebotScreenButtonActionKind,
+        action: GoodebotBlueprintAutonAction,
+        value: Double,
+        argument: String
+    ) -> String {
+        switch kind {
+        case .runBlueprintAction:
+            return action.displayName
+        case .runAutonSlot:
+            return "Run Slot \(max(1, Int(round(value))))"
+        case .selectAutonSlot:
+            return "Select Slot \(max(1, Int(round(value))))"
+        case .saveSelectedSlot:
+            return "Save Slot"
+        case .clearSelectedSlot:
+            return "Clear Slot"
+        case .showImage:
+            return argument.isEmpty ? "Show Image" : "Show \(argument)"
+        case .setSplashImage:
+            return "Set Splash"
+        case .setAutonImage:
+            return "Set Auton Art"
+        case .setDriverImage:
+            return "Set Driver Art"
+        case .openPage:
+            return argument.isEmpty ? "Open Page" : argument
+        case .toggleCompetition:
+            return "Comp Toggle"
+        case .toggleRecording:
+            return "Record Toggle"
+        case .customFunction:
+            return argument.isEmpty ? "Custom Action" : argument
+        }
+    }
+
+    private func defaultScreenButtonTintHex(for kind: GoodebotScreenButtonActionKind) -> String {
+        switch kind {
+        case .runBlueprintAction:
+            return "#2C7BE5"
+        case .runAutonSlot, .selectAutonSlot:
+            return "#10AC84"
+        case .saveSelectedSlot:
+            return "#F6C85F"
+        case .clearSelectedSlot:
+            return "#F18A85"
+        case .showImage, .setSplashImage, .setAutonImage, .setDriverImage:
+            return "#57C8FF"
+        case .openPage:
+            return "#9B59B6"
+        case .toggleCompetition:
+            return "#C05A40"
+        case .toggleRecording:
+            return "#E84393"
+        case .customFunction:
+            return "#6C5CE7"
+        }
+    }
+
+    private func repairedWorkspaceBlueprint(_ blueprint: GoodebotWorkspaceBlueprint) -> GoodebotWorkspaceBlueprint {
+        var repaired = normalizedWorkspaceBlueprint(blueprint)
+        let driveConfigs = repaired.ports
+            .filter { $0.deviceType == .motor && $0.group == .drive }
+            .sorted { $0.port < $1.port }
+        let drivePortSet = Set(driveConfigs.map(\.port))
+
+        repaired.driveLeftPorts = repaired.driveLeftPorts.filter { drivePortSet.contains($0) }
+        repaired.driveRightPorts = repaired.driveRightPorts.filter { drivePortSet.contains($0) }
+
+        if repaired.driveLeftPorts.isEmpty || repaired.driveRightPorts.isEmpty {
+            let reversedPorts = driveConfigs.filter { $0.reversed }.map(\.port)
+            let forwardPorts = driveConfigs.filter { !$0.reversed }.map(\.port)
+
+            if !reversedPorts.isEmpty && !forwardPorts.isEmpty {
+                if repaired.driveLeftPorts.isEmpty {
+                    repaired.driveLeftPorts = reversedPorts
+                }
+                if repaired.driveRightPorts.isEmpty {
+                    repaired.driveRightPorts = forwardPorts
+                }
+            } else if repaired.driveLeftPorts.isEmpty && repaired.driveRightPorts.isEmpty && !driveConfigs.isEmpty {
+                let sortedPorts = driveConfigs.map(\.port)
+                let midpoint = max(1, sortedPorts.count / 2)
+                repaired.driveLeftPorts = Array(sortedPorts.prefix(midpoint))
+                repaired.driveRightPorts = Array(sortedPorts.dropFirst(midpoint))
+            }
+        }
+
+        if repaired.runtime == .ezTemplate && !(1...21).contains(repaired.imuPort) {
+            repaired.imuPort = 11
+        }
+
+        return normalizedWorkspaceBlueprint(repaired)
+    }
+
+    private func workspaceProfilesDirectoryURL() -> URL {
+        if !repoPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return URL(fileURLWithPath: repoPath)
+                .appendingPathComponent("Developer Extras")
+                .appendingPathComponent("Workspace Profiles")
+        }
+        return defaultWorkspaceProfilesRootURL
+    }
+
+    private func ensureWorkspaceProfilesDirectory() throws -> URL {
+        let directory = workspaceProfilesDirectoryURL()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    private func sanitizedWorkspaceProfileName(_ raw: String) -> String {
+        let sanitized = sanitizeWorkspaceName(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        return sanitized.isEmpty ? "Goodebot Profile" : sanitized
+    }
+
+    private func workspaceProfileURL(named name: String) -> URL {
+        workspaceProfilesDirectoryURL().appendingPathComponent("\(sanitizedWorkspaceProfileName(name)).json")
+    }
+
+    private func writeWorkspaceProfileDocument(_ document: GoodebotWorkspaceBlueprintDocument, to destinationURL: URL) -> String? {
+        do {
+            try FileManager.default.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(document)
+            try data.write(to: destinationURL, options: .atomic)
+            appendLog("Workspace profile saved: \(destinationURL.path)")
+            return nil
+        } catch {
+            return "Failed to write workspace profile: \(error.localizedDescription)"
+        }
+    }
+
+    private func loadWorkspaceProfileDocument(from url: URL) -> GoodebotWorkspaceBlueprintDocument? {
+        guard let data = try? Data(contentsOf: url),
+              let document = try? JSONDecoder().decode(GoodebotWorkspaceBlueprintDocument.self, from: data) else {
+            return nil
+        }
+        return document
+    }
+
+    private func loadWorkspaceProfile(named name: String) -> GoodebotWorkspaceBlueprint? {
+        let url = workspaceProfileURL(named: name)
+        guard let document = loadWorkspaceProfileDocument(from: url) else {
+            return nil
+        }
+        return repairedWorkspaceBlueprint(document.makeBlueprint())
+    }
+
+    private func saveWorkspaceProfile(_ blueprint: GoodebotWorkspaceBlueprint, named name: String) -> String? {
+        let profileName = sanitizedWorkspaceProfileName(name)
+        do {
+            _ = try ensureWorkspaceProfilesDirectory()
+        } catch {
+            return "Failed to prepare workspace profile folder: \(error.localizedDescription)"
+        }
+
+        let normalizedBlueprint = repairedWorkspaceBlueprint(blueprint)
+        let document = GoodebotWorkspaceBlueprintDocument(blueprint: normalizedBlueprint)
+        let url = workspaceProfileURL(named: profileName)
+        return writeWorkspaceProfileDocument(document, to: url)
+    }
+
+    public func workspaceProfilesDirectoryPath() -> String {
+        workspaceProfilesDirectoryURL().path
+    }
+
+    public func savedWorkspaceProfiles() -> [String] {
+        let directory = workspaceProfilesDirectoryURL()
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+
+        return urls
+            .filter { $0.pathExtension.lowercased() == "json" }
+            .map { $0.deletingPathExtension().lastPathComponent }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    public func saveCurrentWorkspaceProfile(named name: String) -> String? {
+        guard let blueprint = currentWorkspaceBlueprint() else {
+            return "Create or import a workspace before saving a robot profile."
+        }
+        return saveWorkspaceProfile(blueprint, named: name)
+    }
+
+    public func applyWorkspaceProfile(named name: String) -> String? {
+        guard let blueprint = loadWorkspaceProfile(named: name) else {
+            return "That robot profile could not be loaded."
+        }
+        return applyWorkspaceBlueprint(blueprint)
+    }
+
+    public func importWorkspaceProfile(from path: String) -> String? {
+        let sourceURL = URL(fileURLWithPath: path)
+        guard let document = loadWorkspaceProfileDocument(from: sourceURL) else {
+            return "That JSON file is not a valid Goodebot robot profile."
+        }
+
+        let importedName = sanitizedWorkspaceProfileName(sourceURL.deletingPathExtension().lastPathComponent)
+        do {
+            _ = try ensureWorkspaceProfilesDirectory()
+        } catch {
+            return "Failed to prepare workspace profile folder: \(error.localizedDescription)"
+        }
+
+        let destinationURL = workspaceProfileURL(named: importedName)
+        if let error = writeWorkspaceProfileDocument(document, to: destinationURL) {
+            return error
+        }
+
+        let importedBlueprint = repairedWorkspaceBlueprint(document.makeBlueprint())
+        if !repoPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return applyWorkspaceBlueprint(importedBlueprint)
+        }
+
+        appendLog("Workspace profile imported: \(importedName)")
+        return nil
+    }
+
+    public func exportCurrentWorkspaceProfile(to path: String) -> String? {
+        guard let blueprint = currentWorkspaceBlueprint() else {
+            return "Create or import a workspace before exporting a robot profile."
+        }
+        let document = GoodebotWorkspaceBlueprintDocument(blueprint: repairedWorkspaceBlueprint(blueprint))
+        return writeWorkspaceProfileDocument(document, to: URL(fileURLWithPath: path))
+    }
+
+    public func workspaceGenerationPreview() -> [String] {
+        guard let blueprint = currentWorkspaceBlueprint() else {
+            return []
+        }
+
+        let repaired = repairedWorkspaceBlueprint(blueprint)
+        let projectNames = desiredProjects(for: repaired).map(\.displayName)
+        let driveCount = repaired.ports.filter { $0.deviceType == .motor && $0.group == .drive }.count
+        let intakeCount = repaired.ports.filter { $0.deviceType == .motor && $0.group == .intake }.count
+        let outakeCount = repaired.ports.filter { $0.deviceType == .motor && $0.group == .outake }.count
+        let ejectCount = repaired.ports.filter { $0.deviceType == .motor && $0.group == .eject }.count
+        let pneumaticCount = repaired.ports.filter { $0.deviceType == .pneumatic }.count
+        let sensorCount = repaired.ports.filter { $0.deviceType == .sensor }.count
+
+        return [
+            "Projects: \(projectNames.joined(separator: ", "))",
+            "Workspace: \(repaired.setupMode.rawValue) • \(repaired.runtime.rawValue) • \(repaired.multiBrainCount) brain\(repaired.multiBrainCount == 1 ? "" : "s")",
+            "Ports: \(driveCount) drive • \(intakeCount) intake • \(outakeCount) outtake • \(ejectCount) eject • \(pneumaticCount) pneumatics • \(sensorCount) sensors",
+            "Controls: \(repaired.driveMode.displayName) • \(repaired.driveInverted ? "inverted" : "standard") • \(repaired.controllerMapping.count) mapped actions",
+            "Auton: \(repaired.autonSequence.count) action box\(repaired.autonSequence.count == 1 ? "" : "es") seeded to VirtualBrainSD slot 1"
+        ]
+    }
+
+    public func prosPreflightIsReady() -> Bool {
+        prosExecutablePath() != nil
+    }
+
+    public func prosPreflightSummary() -> String {
+        guard let prosPath = prosExecutablePath() else {
+            return "PROS CLI not found. Install PROS first so Goodebot can generate fresh projects in one pass."
+        }
+
+        let versionResult = runCommandCaptureSync(
+            [prosPath, "--version"],
+            timeoutSeconds: 15,
+            extraEnv: prosExecutionEnvironment()
+        )
+        let versionLine = firstMeaningfulLine(versionResult.1)
+        if versionResult.0 == 0, !versionLine.isEmpty {
+            return "PROS ready: \(versionLine)"
+        }
+        return "PROS found at \(prosPath). Fresh project scaffolds will be generated during workspace creation."
+    }
+
+    public func workspaceConfigurationIssues() -> [String] {
+        var issues: [String] = []
+
+        if !prosPreflightIsReady() {
+            issues.append("Install PROS before creating or building workspaces. Goodebot generates fresh PROS projects for every new workspace.")
+        }
+
+        guard let blueprint = currentWorkspaceBlueprint() else {
+            issues.append("Create or import a workspace first so Goodebot has a robot model to validate.")
+            return issues
+        }
+
+        let normalized = normalizedWorkspaceBlueprint(blueprint)
+        let driveConfigs = normalized.ports.filter { $0.deviceType == .motor && $0.group == .drive }
+        if driveConfigs.isEmpty {
+            issues.append("Add at least one drivetrain motor so Goodebot can generate a usable PROS project.")
+        }
+
+        if !driveConfigs.isEmpty && (normalized.driveLeftPorts.isEmpty || normalized.driveRightPorts.isEmpty) {
+            issues.append("Assign both left and right drive ports so controller and EZ-Template drive code line up cleanly.")
+        }
+
+        if normalized.runtime == .ezTemplate && !(1...21).contains(normalized.imuPort) {
+            issues.append("Set a valid IMU port from 1–21 for EZ-Template turning and odometry.")
+        }
+
+        if normalized.autonSequence.isEmpty {
+            issues.append("Add at least one auton action box so the workspace seeds a valid autonomous plan.")
+        }
+
+        let conflicts = controllerMappingConflicts()
+        if !conflicts.isEmpty {
+            let details = conflicts.map { button, actions in
+                "\(button.rawValue): \(actions.map(\.displayName).joined(separator: ", "))"
+            }.joined(separator: " • ")
+            issues.append("Resolve controller conflicts before building. \(details)")
+        }
+
+        if normalized.setupMode == .multiBrain && normalized.multiBrainCount < 2 {
+            issues.append("Multi-brain workspaces need at least two brains.")
+        }
+
+        return issues
+    }
+
+    public func applyRecommendedWorkspaceFixes() -> String {
+        guard let blueprint = currentWorkspaceBlueprint() else {
+            return "Create or import a workspace before applying fixes."
+        }
+
+        let repaired = repairedWorkspaceBlueprint(blueprint)
+        if let error = applyWorkspaceBlueprint(repaired) {
+            return error
+        }
+
+        appendLog("Applied recommended workspace fixes.")
+        return "Applied recommended workspace fixes."
+    }
+
+    public func currentWorkspaceBlueprint() -> GoodebotWorkspaceBlueprint? {
+        guard !repoPath.isEmpty else {
+            return nil
+        }
+
+        var blueprint = loadWorkspaceBlueprintDocument() ?? inferredWorkspaceBlueprint()
+        blueprint.workspaceName = workspaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? blueprint.workspaceName : workspaceName
+        blueprint.modules = inferredModuleSelection()
+        blueprint.setupMode = isMultiBrainWorkspace() ? .multiBrain : .standard
+        blueprint.multiBrainCount = blueprint.setupMode == .multiBrain ? inferredMultiBrainCount() : 1
+        blueprint.driveMode = driveControlMode
+        blueprint.driveInverted = driveInverted
+        blueprint.imuPort = min(max(portMap.imu, 1), 21)
+        blueprint.controllerMapping = controllerMapping
+        blueprint.ports = mergedBlueprintPorts(from: blueprint.ports)
+
+        let liveLeftPorts = deduplicatedPorts([portMap.leftOuter1.value, portMap.leftOuter2.value, portMap.leftMiddle.value])
+        if !liveLeftPorts.isEmpty {
+            blueprint.driveLeftPorts = liveLeftPorts
+        }
+        let liveRightPorts = deduplicatedPorts([portMap.rightOuter1.value, portMap.rightOuter2.value, portMap.rightMiddle.value])
+        if !liveRightPorts.isEmpty {
+            blueprint.driveRightPorts = liveRightPorts
+        }
+        if let liveAutonSequence = loadWorkspaceAutonSequence() {
+            blueprint.autonSequence = liveAutonSequence
+        }
+
+        return repairedWorkspaceBlueprint(blueprint)
+    }
+
+    public func applyWorkspaceBlueprint(_ blueprint: GoodebotWorkspaceBlueprint) -> String? {
+        guard !repoPath.isEmpty else {
+            return "Workspace path is missing."
+        }
+
+        let normalizedBlueprint = normalizedWorkspaceBlueprint(blueprint)
+        let rootURL = URL(fileURLWithPath: repoPath)
+        let prosRoot = rootURL.appendingPathComponent("Pros projects")
+        do {
+            try FileManager.default.createDirectory(at: prosRoot, withIntermediateDirectories: true)
+        } catch {
+            return "Failed to prepare workspace projects: \(error.localizedDescription)"
+        }
+
+        let generatedProjects = ensureWorkspaceProjects(at: prosRoot, blueprint: normalizedBlueprint)
+
+        workspaceName = normalizedBlueprint.workspaceName
+        projects = generatedProjects
+        detectedMotorsByProject = [:]
+        detectedMotorStatusByProject = [:]
+        workspaceMode = .createdInWizard
+        workspaceReady = true
+        currentSection = .home
+        refreshPortMapSelection()
+
+        applyWizardPortMap(normalizedBlueprint)
+        applyBlueprintControlProfile(normalizedBlueprint)
+        savePortMap(to: portMapRepoPath(), sourceName: "repo")
+        saveControllerMapping(to: controllerMappingRepoPath(), sourceName: "repo")
+        syncPlannerConfigurationToPrimaryControls()
+        if normalizedBlueprint.modules.includeAutonPlanner {
+            savePlannerControllerMapping(to: plannerControllerMappingRepoPath(), sourceName: "repo")
+        }
+        writeBlueprintAutonSeedFiles(at: rootURL, blueprint: normalizedBlueprint)
+        saveWorkspaceBlueprintDocument(normalizedBlueprint, rootURL: rootURL)
+
+        if normalizedBlueprint.setupMode == .multiBrain {
+            _ = applyInterBrainPacketTemplateForCurrentWorkspace(force: true)
+        }
+
+        appendLog("Project blueprint applied to workspace.")
+        return nil
+    }
+
+    public func createWizardWorkspace(from blueprint: GoodebotWorkspaceBlueprint) -> String? {
+        let normalizedBlueprint = normalizedWorkspaceBlueprint(blueprint)
+        let safeName = sanitizeWorkspaceName(normalizedBlueprint.workspaceName)
+        let rootBase = defaultWorkspaceRootURL
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: rootBase, withIntermediateDirectories: true)
+        } catch {
+            return "Failed creating workspace folder: \(error.localizedDescription)"
+        }
+
+        var rootURL = rootBase.appendingPathComponent(safeName)
+        var suffix = 2
+        while fm.fileExists(atPath: rootURL.path) {
+            rootURL = rootBase.appendingPathComponent("\(safeName)_\(suffix)")
+            suffix += 1
+        }
+
+        do {
+            try fm.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        } catch {
+            return "Failed creating workspace root: \(error.localizedDescription)"
+        }
+
+        let prosRoot = rootURL.appendingPathComponent("Pros projects")
+        do {
+            try fm.createDirectory(at: prosRoot, withIntermediateDirectories: true)
+        } catch {
+            return "Failed creating PROS project folder: \(error.localizedDescription)"
+        }
+
+        let generatedProjects = ensureWorkspaceProjects(at: prosRoot, blueprint: normalizedBlueprint)
+
+        repoPath = rootURL.path
+        persistRepoPath(repoPath)
+        setAutoSaveEnabled(true)
+        projects = generatedProjects
+        detectedMotorsByProject = [:]
+        detectedMotorStatusByProject = [:]
+        workspaceName = safeName
+        workspaceMode = .createdInWizard
+        workspaceReady = true
+        currentSection = .home
+        refreshPortMapSelection()
+        applyWizardPortMap(normalizedBlueprint)
+        applyBlueprintControlProfile(normalizedBlueprint)
+        savePortMap(to: portMapRepoPath(), sourceName: "repo")
+        saveControllerMapping(to: controllerMappingRepoPath(), sourceName: "repo")
+        syncPlannerConfigurationToPrimaryControls()
+        if normalizedBlueprint.modules.includeAutonPlanner {
+            savePlannerControllerMapping(to: plannerControllerMappingRepoPath(), sourceName: "repo")
+        }
+        writeBlueprintAutonSeedFiles(at: rootURL, blueprint: normalizedBlueprint)
+        saveWorkspaceBlueprintDocument(normalizedBlueprint, rootURL: rootURL)
+        virtualBrain.setDefaultVirtualSDPath(for: repoPath)
+        appendLog("Created workspace: \(rootURL.path)")
+        appendLog("Generated projects: \(generatedProjects.count)")
+        return nil
+    }
+
+    private func multiBrainProjectName(at index: Int) -> String {
+        switch index {
+        case 0:
+            return "project-left-drive"
+        case 1:
+            return "project-right-drive"
+        case 2:
+            return "project-eject"
+        default:
+            return "project-brain-\(index + 1)"
+        }
+    }
+
+    private func multiBrainProjectDisplayName(at index: Int) -> String {
+        switch index {
+        case 0:
+            return "Left Drive Brain"
+        case 1:
+            return "Right Drive Brain"
+        case 2:
+            return "Eject Brain"
+        default:
+            return "Aux Brain \(index + 1)"
+        }
+    }
+
+    private func applyBlueprintControlProfile(_ blueprint: GoodebotWorkspaceBlueprint) {
+        driveControlMode = blueprint.driveMode
+        driveInverted = blueprint.driveInverted
+        controllerMapping = blueprint.controllerMapping
+        controllerMappingStatus = "Blueprint mapping applied"
+    }
+
+    private func syncPlannerConfigurationToPrimaryControls() {
+        plannerDriveControlMode = driveControlMode
+        plannerDriveInverted = driveInverted
+        plannerDriveSpeed = driveSpeed
+        plannerIntakeSpeed = intakeSpeed
+        plannerOutakeSpeed = outakeSpeed
+
+        plannerControllerMapping[.intakeIn] = controllerMapping[.intakeIn] ?? .l1
+        plannerControllerMapping[.intakeOut] = controllerMapping[.intakeOut] ?? .l2
+        plannerControllerMapping[.outakeOut] = controllerMapping[.outakeOut] ?? .r1
+        plannerControllerMapping[.outakeIn] = controllerMapping[.outakeIn] ?? .r2
+        plannerControllerMappingStatus = "Synced to primary controls"
+        appendLog("Auton Planner controls synced to imported/created drive + mapping profile.")
+    }
+
+    private struct ImportedMotorProfile {
+        var scannedProjects = 0
+        var driveLeft = 0
+        var driveRight = 0
+        var driveGeneric = 0
+        var intake = 0
+        var outake = 0
+        var other = 0
+
+        var totalDrive: Int {
+            driveLeft + driveRight + driveGeneric
+        }
+
+        var hasSplitDrive: Bool {
+            driveLeft > 0 && driveRight > 0
+        }
+
+        var hasAnyDrive: Bool {
+            totalDrive > 0
+        }
+
+        mutating func append(_ motors: [ProsDetectedMotor]) {
+            if !motors.isEmpty {
+                scannedProjects += 1
+            }
+            for motor in motors {
+                switch motor.role {
+                case .driveLeft:
+                    driveLeft += 1
+                case .driveRight:
+                    driveRight += 1
+                case .drive:
+                    driveGeneric += 1
+                case .intake:
+                    intake += 1
+                case .outake:
+                    outake += 1
+                case .other:
+                    other += 1
+                }
+            }
+        }
+    }
+
+    private func configureAutonPlannerFromImportedProjects(_ importedProjects: [ProsProject], sourceName: String) {
+        let repoSnapshot = repoPath
+        DispatchQueue.global(qos: .userInitiated).async {
+            var motorsByProject: [String: [ProsDetectedMotor]] = [:]
+            var statusByProject: [String: String] = [:]
+            var profile = ImportedMotorProfile()
+
+            for project in importedProjects {
+                guard let projectRoot = self.resolveProjectPathForDisplay(project) else {
+                    statusByProject[project.relativePath] = "Project path not found."
+                    continue
+                }
+                let scan = self.scanDetectedMotors(projectPath: projectRoot)
+                motorsByProject[project.relativePath] = scan.motors
+                statusByProject[project.relativePath] = scan.status
+                profile.append(scan.motors)
+            }
+
+            DispatchQueue.main.async {
+                guard self.repoPath == repoSnapshot else {
+                    return
+                }
+
+                for (relativePath, motors) in motorsByProject {
+                    self.detectedMotorsByProject[relativePath] = motors
+                }
+                for (relativePath, status) in statusByProject {
+                    self.detectedMotorStatusByProject[relativePath] = status
+                }
+
+                self.applyAutonPlannerImportedMotorProfile(profile, sourceName: sourceName)
+            }
+        }
+    }
+
+    private func shouldOverwritePlannerMappingWithImportProfile() -> Bool {
+        let mappingPath = plannerControllerMappingRepoPath()
+        guard FileManager.default.fileExists(atPath: mappingPath) else {
+            return true
+        }
+        guard let text = try? String(contentsOfFile: mappingPath, encoding: .utf8) else {
+            return true
+        }
+        return text.contains("GOODEBOT_AUTO_PROFILED")
+    }
+
+    private func applyAutonPlannerImportedMotorProfile(_ profile: ImportedMotorProfile, sourceName: String) {
+        guard profile.scannedProjects > 0 else {
+            appendLog("Auton Planner auto-profile skipped (\(sourceName)): no motors detected in imported projects.")
+            return
+        }
+
+        guard shouldOverwritePlannerMappingWithImportProfile() else {
+            appendLog("Auton Planner auto-profile skipped (\(sourceName)): existing planner mapping is custom.")
+            return
+        }
+
+        if profile.hasSplitDrive {
+            plannerDriveControlMode = .tank
+        } else if profile.hasAnyDrive {
+            plannerDriveControlMode = .arcade2
+        }
+        plannerDriveInverted = driveInverted
+        plannerDriveSpeed = profile.hasAnyDrive ? clampControllerSpeed(driveSpeed) : 0
+        plannerIntakeSpeed = profile.intake > 0 ? clampControllerSpeed(intakeSpeed) : 0
+        plannerOutakeSpeed = profile.outake > 0 ? clampControllerSpeed(outakeSpeed) : 0
+
+        plannerControllerMapping[.intakeIn] = controllerMapping[.intakeIn] ?? .l1
+        plannerControllerMapping[.intakeOut] = controllerMapping[.intakeOut] ?? .l2
+        plannerControllerMapping[.outakeOut] = controllerMapping[.outakeOut] ?? .r1
+        plannerControllerMapping[.outakeIn] = controllerMapping[.outakeIn] ?? .r2
+
+        saveAutoProfiledPlannerControllerMappingToRepo(profile: profile)
+        writeImportedPlannerAutonSeed(profile: profile)
+
+        plannerControllerMappingStatus = "Auto-profiled from imported motors"
+        appendLog(
+            "Auton Planner auto-profiled from imported motors: drive=\(profile.totalDrive) (L\(profile.driveLeft)/R\(profile.driveRight)/G\(profile.driveGeneric)) intake=\(profile.intake) outake=\(profile.outake)"
+        )
+    }
+
+    private func saveAutoProfiledPlannerControllerMappingToRepo(profile: ImportedMotorProfile) {
+        let path = plannerControllerMappingRepoPath()
+        let metadata = [
+            "# GOODEBOT_AUTO_PROFILED",
+            "# IMPORT_DRIVE_TOTAL=\(profile.totalDrive)",
+            "# IMPORT_DRIVE_LEFT=\(profile.driveLeft)",
+            "# IMPORT_DRIVE_RIGHT=\(profile.driveRight)",
+            "# IMPORT_DRIVE_GENERIC=\(profile.driveGeneric)",
+            "# IMPORT_INTAKE=\(profile.intake)",
+            "# IMPORT_OUTAKE=\(profile.outake)",
+            "# IMPORT_OTHER=\(profile.other)",
+            ""
+        ].joined(separator: "\n")
+        let payload = metadata + serializePlannerControllerMapping()
+
+        do {
+            let parent = URL(fileURLWithPath: path).deletingLastPathComponent().path
+            if !FileManager.default.fileExists(atPath: parent) {
+                try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
+            }
+            try payload.write(toFile: path, atomically: true, encoding: .utf8)
+            appendLog("Planner controller mapping auto-profiled to repo: \(path)")
+        } catch {
+            appendLog("Planner controller mapping auto-profile save failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func writeImportedPlannerAutonSeed(profile: ImportedMotorProfile) {
+        let plannerStatic = URL(fileURLWithPath: repoPath)
+            .appendingPathComponent("Pros projects/Auton_Planner_PROS/static")
+        do {
+            try FileManager.default.createDirectory(at: plannerStatic, withIntermediateDirectories: true)
+        } catch {
+            appendLog("Auton Planner seed skip: failed creating static directory (\(error.localizedDescription))")
+            return
+        }
+
+        var steps: [String] = ["WAIT_MS,200,0,0"]
+        if profile.hasAnyDrive {
+            steps.append(contentsOf: [
+                "DRIVE_MS,90,700,0",
+                "WAIT_MS,120,0,0",
+                "DRIVE_MS,-90,350,0",
+                "WAIT_MS,120,0,0"
+            ])
+        }
+        if profile.intake > 0 {
+            steps.append(contentsOf: [
+                "INTAKE_ON,0,0,0",
+                "WAIT_MS,280,0,0",
+                "INTAKE_OFF,0,0,0"
+            ])
+        }
+        if profile.outake > 0 {
+            steps.append(contentsOf: [
+                "OUTTAKE_ON,0,0,0",
+                "WAIT_MS,280,0,0",
+                "OUTTAKE_OFF,0,0,0"
+            ])
+        }
+        if steps.count == 1 {
+            steps.append("WAIT_MS,350,0,0")
+        }
+
+        let planPayload = steps.joined(separator: "\n") + "\n"
+        do {
+            try planPayload.write(
+                to: plannerStatic.appendingPathComponent("auton_plans_slot1.txt"),
+                atomically: true,
+                encoding: .utf8
+            )
+            if !FileManager.default.fileExists(atPath: plannerStatic.appendingPathComponent("auton_slot.txt").path) {
+                try "1\n".write(
+                    to: plannerStatic.appendingPathComponent("auton_slot.txt"),
+                    atomically: true,
+                    encoding: .utf8
+                )
+            }
+            appendLog("Auton Planner seed regenerated from imported motor profile.")
+        } catch {
+            appendLog("Auton Planner seed write failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func writeBlueprintAutonSeedFiles(at workspaceRoot: URL, blueprint: GoodebotWorkspaceBlueprint) {
+        let sdRoot = workspaceRoot
+            .appendingPathComponent("Developer Extras")
+            .appendingPathComponent("VirtualBrainSD")
+        do {
+            try FileManager.default.createDirectory(at: sdRoot, withIntermediateDirectories: true)
+
+            let lines = GoodebotAutonPlanBuilder.renderPlan(from: blueprint.autonSequence)
+
+            let plansPath = sdRoot.appendingPathComponent("auton_plans_slot1.txt")
+            let slotPath = sdRoot.appendingPathComponent("auton_slot.txt")
+            let modePath = sdRoot.appendingPathComponent("competition_mode.txt")
+            let planPayload = lines.joined(separator: "\n") + "\n"
+
+            try planPayload.write(to: plansPath, atomically: true, encoding: .utf8)
+            try "1\n".write(to: slotPath, atomically: true, encoding: .utf8)
+            if !FileManager.default.fileExists(atPath: modePath.path) {
+                try "Normal mode\nMODE=NORMAL\nCOMPETITION=0\n".write(to: modePath, atomically: true, encoding: .utf8)
+            }
+            appendLog("Blueprint auton sequence seeded to VirtualBrainSD slot 1.")
+        } catch {
+            appendLog("Failed to seed blueprint auton files: \(error.localizedDescription)")
+        }
+    }
+
+
+    private func sanitizeWorkspaceName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "GoodebotWorkspace"
+        }
+        let allowed = trimmed.map { ch -> Character in
+            if ch.isLetter || ch.isNumber || ch == "_" || ch == "-" || ch == " " {
+                return ch
+            }
+            return "_"
+        }
+        let collapsed = String(allowed).replacingOccurrences(of: "  ", with: " ")
+        return collapsed.replacingOccurrences(of: "/", with: "_")
+    }
+
+    private func discoverProsProjects(in rootPath: String) -> [ProsProject] {
+        let rootURL = URL(fileURLWithPath: rootPath)
+        guard let enumerator = FileManager.default.enumerator(
+            at: rootURL,
+            includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey],
+            options: [.skipsHiddenFiles],
+            errorHandler: { _, _ in true }
+        ) else {
+            return []
+        }
+
+        var roots: [URL] = []
+        var seen = Set<String>()
+        for case let fileURL as URL in enumerator {
+            guard fileURL.lastPathComponent == prosProjectFileName else {
+                continue
+            }
+            let projectRoot = fileURL.deletingLastPathComponent()
+            if projectRoot.path.contains("/Goodebot Output/") {
+                continue
+            }
+            let mainCpp = projectRoot.appendingPathComponent("src/main.cpp").path
+            if !FileManager.default.fileExists(atPath: mainCpp) {
+                continue
+            }
+            let key = projectRoot.standardizedFileURL.path
+            if seen.insert(key).inserted {
+                roots.append(projectRoot)
+            }
+        }
+
+        let sorted = roots.sorted { lhs, rhs in
+            lhs.path.localizedCaseInsensitiveCompare(rhs.path) == .orderedAscending
+        }
+
+        return sorted.enumerated().map { offset, root in
+            let relative = root.path.replacingOccurrences(of: rootURL.path + "/", with: "")
+            let name = root.lastPathComponent.replacingOccurrences(of: "_", with: " ")
+            return ProsProject(name: name, relativePath: relative, slot: offset + 1)
+        }
+    }
+
+    public func refreshDetectedMotors(for project: ProsProject, force: Bool = false) {
+        let key = project.relativePath
+        if !force,
+           detectedMotorsByProject[key] != nil,
+           detectedMotorStatusByProject[key] != nil {
+            return
+        }
+
+        guard let projectRoot = resolveProjectPathForDisplay(project) else {
+            DispatchQueue.main.async {
+                self.detectedMotorsByProject[key] = []
+                self.detectedMotorStatusByProject[key] = "Project path not found."
+            }
+            return
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let scan = self.scanDetectedMotors(projectPath: projectRoot)
+            DispatchQueue.main.async {
+                self.detectedMotorsByProject[key] = scan.motors
+                self.detectedMotorStatusByProject[key] = scan.status
+            }
+        }
+    }
+
+    public func detectedMotors(for project: ProsProject?) -> [ProsDetectedMotor] {
+        guard let project else { return [] }
+        return detectedMotorsByProject[project.relativePath] ?? []
+    }
+
+    public func detectedMotorStatus(for project: ProsProject?) -> String {
+        guard let project else { return "No project selected." }
+        return detectedMotorStatusByProject[project.relativePath] ?? "Motor scan pending."
+    }
+
+    public func effectivePortMap(for project: ProsProject?) -> PortMap {
+        portMap
+    }
+
+    private func scanDetectedMotors(projectPath: String) -> (motors: [ProsDetectedMotor], status: String) {
+        let sourceFiles = motorScanFiles(in: projectPath)
+        if sourceFiles.isEmpty {
+            return ([], "No readable C/C++ source files were found for motor scan.")
+        }
+
+        var detected: [ProsDetectedMotor] = []
+        for sourceFile in sourceFiles {
+            let text: String
+            if let utf8 = try? String(contentsOfFile: sourceFile.absolutePath, encoding: .utf8) {
+                text = utf8
+            } else if let data = try? Data(contentsOf: URL(fileURLWithPath: sourceFile.absolutePath)) {
+                text = String(decoding: data, as: UTF8.self)
+            } else {
+                continue
+            }
+            if text.isEmpty {
+                continue
+            }
+            detected.append(contentsOf: detectMotors(in: text, relativePath: sourceFile.relativePath))
+        }
+
+        var deduped: [ProsDetectedMotor] = []
+        var seen = Set<String>()
+        for motor in detected {
+            if seen.insert(motor.id).inserted {
+                deduped.append(motor)
+            }
+        }
+
+        let maxReasonableDetected = 200
+        var filtered = deduped
+        if filtered.count > maxReasonableDetected {
+            let scoped = filtered.filter { motor in
+                motor.sourcePath.hasPrefix("src/") || motor.sourcePath.hasPrefix("include/")
+            }
+            if !scoped.isEmpty && scoped.count < filtered.count {
+                filtered = scoped
+            }
+            if filtered.count > maxReasonableDetected {
+                filtered = Array(filtered.prefix(maxReasonableDetected))
+                let ports = Array(Set(filtered.map(\.portValue.value))).sorted()
+                let portLabel = ports.map { "P\($0)" }.joined(separator: ", ")
+                let status = "Detected more than \(maxReasonableDetected) motors; showing first \(filtered.count) on \(portLabel)."
+                return (filtered, status)
+            }
+        }
+
+        filtered.sort { lhs, rhs in
+            if lhs.portValue.value != rhs.portValue.value {
+                return lhs.portValue.value < rhs.portValue.value
+            }
+            if lhs.role.rawValue != rhs.role.rawValue {
+                return lhs.role.rawValue < rhs.role.rawValue
+            }
+            if lhs.sourcePath != rhs.sourcePath {
+                return lhs.sourcePath.localizedCaseInsensitiveCompare(rhs.sourcePath) == .orderedAscending
+            }
+            return lhs.line < rhs.line
+        }
+
+        filtered = dedupeDetectedMotorsByPhysicalPort(filtered)
+
+        if filtered.isEmpty {
+            return ([], "No motor declarations were detected in this project.")
+        }
+
+        let ports = Array(Set(filtered.map(\.portValue.value))).sorted()
+        let portLabel = ports.map { "P\($0)" }.joined(separator: ", ")
+        let status = "Detected \(filtered.count) motors on \(portLabel)."
+        return (filtered, status)
+    }
+
+    private func dedupeDetectedMotorsByPhysicalPort(_ motors: [ProsDetectedMotor]) -> [ProsDetectedMotor] {
+        var bestByPort: [Int: ProsDetectedMotor] = [:]
+
+        for motor in motors {
+            let key = motor.portValue.value
+            guard (1...21).contains(key) else { continue }
+
+            if let existing = bestByPort[key] {
+                if detectedMotorSpecificityScore(motor) > detectedMotorSpecificityScore(existing) {
+                    bestByPort[key] = motor
+                }
+            } else {
+                bestByPort[key] = motor
+            }
+        }
+
+        return bestByPort.values.sorted { lhs, rhs in
+            if lhs.portValue.value != rhs.portValue.value {
+                return lhs.portValue.value < rhs.portValue.value
+            }
+            if lhs.role.rawValue != rhs.role.rawValue {
+                return lhs.role.rawValue < rhs.role.rawValue
+            }
+            if lhs.sourcePath != rhs.sourcePath {
+                return lhs.sourcePath.localizedCaseInsensitiveCompare(rhs.sourcePath) == .orderedAscending
+            }
+            return lhs.line < rhs.line
+        }
+    }
+
+    private func detectedMotorSpecificityScore(_ motor: ProsDetectedMotor) -> Int {
+        var score = 0
+
+        switch motor.role {
+        case .driveLeft, .driveRight:
+            score += 6
+        case .drive:
+            score += 5
+        case .intake, .outake:
+            score += 4
+        case .other:
+            score += 1
+        }
+
+        if motor.sourcePath.hasPrefix("src/") {
+            score += 3
+        } else if motor.sourcePath.hasPrefix("include/") {
+            score += 2
+        }
+
+        let lowerName = motor.name.lowercased()
+        if lowerName.contains("left") || lowerName.contains("right") {
+            score += 2
+        }
+        if lowerName.contains("drive") || lowerName.contains("intake") || lowerName.contains("outtake") || lowerName.contains("outake") {
+            score += 1
+        }
+
+        if !lowerName.contains("[") {
+            score += 1
+        }
+
+        return score
+    }
+
+    private func motorScanFiles(in projectPath: String) -> [(absolutePath: String, relativePath: String)] {
+        let rootURL = URL(fileURLWithPath: projectPath)
+        guard let enumerator = FileManager.default.enumerator(
+            at: rootURL,
+            includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey],
+            options: [.skipsHiddenFiles],
+            errorHandler: { _, _ in true }
+        ) else {
+            return []
+        }
+
+        var files: [(absolutePath: String, relativePath: String)] = []
+        for case let fileURL as URL in enumerator {
+            if motorScanSkippedDirectoryNames.contains(fileURL.lastPathComponent) {
+                enumerator.skipDescendants()
+                continue
+            }
+
+            let ext = fileURL.pathExtension.lowercased()
+            guard motorScanFileExtensions.contains(ext) else {
+                continue
+            }
+
+            let absolutePath = fileURL.path
+            var relativePath = absolutePath
+            if relativePath.hasPrefix(projectPath + "/") {
+                relativePath = String(relativePath.dropFirst(projectPath.count + 1))
+            }
+            files.append((absolutePath: absolutePath, relativePath: relativePath))
+        }
+
+        return files.sorted { lhs, rhs in
+            lhs.relativePath.localizedCaseInsensitiveCompare(rhs.relativePath) == .orderedAscending
+        }
+    }
+
+    private func detectMotors(in source: String, relativePath: String) -> [ProsDetectedMotor] {
+        let ns = source as NSString
+        let range = NSRange(location: 0, length: ns.length)
+        var output: [ProsDetectedMotor] = []
+
+        prosMotorDeclarationRegex.enumerateMatches(in: source, options: [], range: range) { match, _, _ in
+            guard let match, match.numberOfRanges > 2 else { return }
+            let name = ns.substring(with: match.range(at: 1))
+            let portExpr = ns.substring(with: match.range(at: 2))
+            guard let port = parsePortExpression(portExpr) else { return }
+            let role = inferDetectedMotorRole(for: name)
+            let line = lineNumber(utf16Location: match.range.location, in: source)
+            output.append(
+                ProsDetectedMotor(
+                    name: name,
+                    portValue: port,
+                    role: role,
+                    sourcePath: relativePath,
+                    line: line
+                )
+            )
+        }
+
+        prosMotorGroupDeclarationRegex.enumerateMatches(in: source, options: [], range: range) { match, _, _ in
+            guard let match, match.numberOfRanges > 2 else { return }
+            let groupName = ns.substring(with: match.range(at: 1))
+            let listExpr = ns.substring(with: match.range(at: 2))
+            let ports = parsePortList(listExpr)
+            let baseRole = inferDetectedMotorRole(for: groupName)
+            let line = lineNumber(utf16Location: match.range.location, in: source)
+            for (index, port) in ports.enumerated() {
+                output.append(
+                    ProsDetectedMotor(
+                        name: "\(groupName)[\(index + 1)]",
+                        portValue: port,
+                        role: baseRole,
+                        sourcePath: relativePath,
+                        line: line
+                    )
+                )
+            }
+        }
+
+        ezDriveDeclarationRegex.enumerateMatches(in: source, options: [], range: range) { match, _, _ in
+            guard let match, match.numberOfRanges > 3 else { return }
+            let driveName = ns.substring(with: match.range(at: 1))
+            let leftExpr = ns.substring(with: match.range(at: 2))
+            let rightExpr = ns.substring(with: match.range(at: 3))
+            let leftPorts = parsePortList(leftExpr)
+            let rightPorts = parsePortList(rightExpr)
+            let line = lineNumber(utf16Location: match.range.location, in: source)
+
+            for (index, port) in leftPorts.enumerated() {
+                output.append(
+                    ProsDetectedMotor(
+                        name: "\(driveName).left\(index + 1)",
+                        portValue: port,
+                        role: .driveLeft,
+                        sourcePath: relativePath,
+                        line: line
+                    )
+                )
+            }
+            for (index, port) in rightPorts.enumerated() {
+                output.append(
+                    ProsDetectedMotor(
+                        name: "\(driveName).right\(index + 1)",
+                        portValue: port,
+                        role: .driveRight,
+                        sourcePath: relativePath,
+                        line: line
+                    )
+                )
+            }
+        }
+
+        vexcodeMotorDeclarationRegex.enumerateMatches(in: source, options: [], range: range) { match, _, _ in
+            guard let match, match.numberOfRanges > 3 else { return }
+            let name = ns.substring(with: match.range(at: 1))
+            let portExpr = ns.substring(with: match.range(at: 2))
+            let reversedExpr = ns.substring(with: match.range(at: 3))
+            guard var port = parsePortExpression(portExpr) else { return }
+            port.reversed = port.reversed || reversedExpr.lowercased().contains("true")
+            let role = inferDetectedMotorRole(for: name)
+            let line = lineNumber(utf16Location: match.range.location, in: source)
+            output.append(
+                ProsDetectedMotor(
+                    name: name,
+                    portValue: port,
+                    role: role,
+                    sourcePath: relativePath,
+                    line: line
+                )
+            )
+        }
+
+        return output
+    }
+
+    private func parsePortExpression(_ expression: String) -> PortValue? {
+        let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return nil
+        }
+
+        if let match = trimmed.range(of: #"(?i)PORT\s*([0-9]{1,2})"#, options: .regularExpression) {
+            let token = String(trimmed[match])
+            let digits = token.replacingOccurrences(of: "[^0-9]", with: "", options: .regularExpression)
+            if let parsed = Int(digits) {
+                let clamped = clampPortNumber(parsed)
+                return PortValue(value: clamped, reversed: false)
+            }
+        }
+
+        if let match = trimmed.range(of: #"-?\s*[0-9]{1,2}"#, options: .regularExpression) {
+            let token = String(trimmed[match]).replacingOccurrences(of: " ", with: "")
+            if let parsed = Int(token), parsed != 0 {
+                let clamped = clampPortNumber(abs(parsed))
+                return PortValue(value: clamped, reversed: parsed < 0)
+            }
+        }
+        return nil
+    }
+
+    private func parsePortList(_ listExpr: String) -> [PortValue] {
+        let ns = listExpr as NSString
+        let range = NSRange(location: 0, length: ns.length)
+        let regex = try! NSRegularExpression(pattern: #"(?i)PORT\s*[0-9]{1,2}|-?\s*[0-9]{1,2}"#)
+        var ports: [PortValue] = []
+        regex.enumerateMatches(in: listExpr, options: [], range: range) { match, _, _ in
+            guard let match else { return }
+            let token = ns.substring(with: match.range)
+            if let parsed = parsePortExpression(token) {
+                ports.append(parsed)
+            }
+        }
+        return ports
+    }
+
+    private func inferDetectedMotorRole(for name: String) -> ProsDetectedMotorRole {
+        let lower = name.lowercased()
+        if lower.contains("intake") || lower.contains("roller") {
+            return .intake
+        }
+        if lower.contains("outake") || lower.contains("outtake") || lower.contains("indexer") || lower.contains("shooter") {
+            return .outake
+        }
+
+        let driveHint = lower.contains("drive")
+            || lower.contains("chassis")
+            || lower.contains("base")
+            || lower.contains("left")
+            || lower.contains("right")
+        if driveHint {
+            if lower.contains("left") || lower.hasPrefix("l_") || lower.hasPrefix("left") {
+                return .driveLeft
+            }
+            if lower.contains("right") || lower.hasPrefix("r_") || lower.hasPrefix("right") {
+                return .driveRight
+            }
+            return .drive
+        }
+
+        return .other
+    }
+
+    private func lineNumber(utf16Location: Int, in source: String) -> Int {
+        guard utf16Location > 0 else {
+            return 1
+        }
+        let ns = source as NSString
+        let capped = min(max(utf16Location, 0), ns.length)
+        let prefix = ns.substring(with: NSRange(location: 0, length: capped))
+        return prefix.reduce(1) { count, char in
+            char == "\n" ? count + 1 : count
+        }
+    }
+
+    private enum InterBrainRole: String, CaseIterable {
+        case leftDrive
+        case rightDrive
+        case eject
+
+        var projectTag: String {
+            switch self {
+            case .leftDrive:
+                return "project-left-drive"
+            case .rightDrive:
+                return "project-right-drive"
+            case .eject:
+                return "project-eject"
+            }
+        }
+    }
+
+    private func interBrainRole(forProjectName name: String) -> InterBrainRole? {
+        let lower = name.lowercased()
+        if lower.contains("project-left-drive")
+            || lower.contains("left drive")
+            || lower.contains("left-drive")
+            || lower.contains("left_drive")
+            || lower.contains("gale") {
+            return .leftDrive
+        }
+        if lower.contains("project-right-drive")
+            || lower.contains("right drive")
+            || lower.contains("right-drive")
+            || lower.contains("right_drive")
+            || lower.contains("annabelle") {
+            return .rightDrive
+        }
+        if lower.contains("project-eject")
+            || lower.contains("eject brain")
+            || lower.contains("brain eject")
+            || lower.contains("nug") {
+            return .eject
+        }
+        return nil
+    }
+
+    private func interBrainRole(for project: ProsProject) -> InterBrainRole? {
+        interBrainRole(forProjectName: "\(project.name) \(project.relativePath)")
+    }
+
+    private func matchesLegacyMultiBrainTemplate(_ source: String, role: InterBrainRole) -> Bool {
+        if source.contains("GOODEBOT_INTER_BRAIN_PACKET_V1") {
+            return true
+        }
+        switch role {
+        case .leftDrive:
+            return source.contains("pros::MotorGroup left_drive({-1, -2, -3, -4, -5, -6, -7, -8});")
+                && source.contains("master.get_analog(ANALOG_LEFT_Y)")
+        case .rightDrive:
+            return source.contains("pros::MotorGroup right_drive({1, 2, 3, 4, 5, 6, 7, 8});")
+                && source.contains("master.get_analog(ANALOG_RIGHT_Y)")
+        case .eject:
+            return (source.contains("pros::MotorGroup eject_motors({1, 2, 3, 4, 5, 6});")
+                || source.contains("pros::MotorGroup system_motors({1, 2, 3, 4, 5, 6});"))
+                && source.contains("DIGITAL_L1")
+                && source.contains("DIGITAL_R1")
+        }
+    }
+
+    private func interBrainPacketMainCpp(for role: InterBrainRole) -> String {
+        switch role {
+        case .leftDrive:
+            return """
+#include "main.h"
+#include "pros/link.hpp"
+#include <cstdint>
+
+// GOODEBOT_INTER_BRAIN_PACKET_V1
+namespace {
+constexpr std::uint32_t kPacketMagic = 0x4742504B;  // "GBPK"
+constexpr std::uint8_t kRightDriveLinkPort = 20;
+constexpr std::uint8_t kEjectLinkPort = 21;
+constexpr char kRightDriveLinkID[] = "GB_RIGHT_DRIVE";
+constexpr char kEjectLinkID[] = "GB_EJECT";
+
+struct InterBrainCommandPacket {
+  std::uint32_t magic;
+  std::uint32_t sequence;
+  std::int16_t leftY;
+  std::int16_t rightY;
+  std::uint8_t l1;
+  std::uint8_t r1;
+  std::uint8_t reserved0;
+  std::uint8_t reserved1;
+  std::uint32_t timestampMs;
+};
+
+InterBrainCommandPacket makePacket(std::uint32_t sequence, std::int16_t leftY, std::int16_t rightY, bool l1, bool r1) {
+  InterBrainCommandPacket packet{};
+  packet.magic = kPacketMagic;
+  packet.sequence = sequence;
+  packet.leftY = leftY;
+  packet.rightY = rightY;
+  packet.l1 = l1 ? 1U : 0U;
+  packet.r1 = r1 ? 1U : 0U;
+  packet.timestampMs = pros::millis();
+  return packet;
+}
+}  // namespace
+
+void initialize() {
+  pros::lcd::initialize();
+  pros::lcd::set_text(0, "project-left-drive");
+  pros::lcd::set_text(1, "TX right + eject");
+}
+
+void disabled() {}
+void competition_initialize() {}
+void autonomous() {}
+
+void opcontrol() {
+  pros::Controller master(pros::E_CONTROLLER_MASTER);
+  pros::MotorGroup left_drive({-1, -2, -3, -4, -5, -6, -7, -8});
+  pros::Link right_link(kRightDriveLinkPort, kRightDriveLinkID, pros::E_LINK_TX);
+  pros::Link eject_link(kEjectLinkPort, kEjectLinkID, pros::E_LINK_TX);
+
+  std::uint32_t sequence = 0;
+  while (true) {
+    const auto left = static_cast<std::int16_t>(master.get_analog(ANALOG_LEFT_Y));
+    const auto right = static_cast<std::int16_t>(master.get_analog(ANALOG_RIGHT_Y));
+    const bool l1 = master.get_digital(DIGITAL_L1);
+    const bool r1 = master.get_digital(DIGITAL_R1);
+
+    left_drive.move(left);
+    InterBrainCommandPacket packet = makePacket(sequence++, left, right, l1, r1);
+
+    if (right_link.connected()) {
+      right_link.transmit(&packet, sizeof(packet));
+    }
+    if (eject_link.connected()) {
+      eject_link.transmit(&packet, sizeof(packet));
+    }
+
+    pros::delay(20);
+  }
+}
+"""
+        case .rightDrive:
+            return """
+#include "main.h"
+#include "pros/link.hpp"
+#include <cstdint>
+
+// GOODEBOT_INTER_BRAIN_PACKET_V1
+namespace {
+constexpr std::uint32_t kPacketMagic = 0x4742504B;  // "GBPK"
+constexpr std::uint32_t kPacketTimeoutMs = 120;
+constexpr std::uint8_t kRightDriveLinkPort = 20;
+constexpr char kRightDriveLinkID[] = "GB_RIGHT_DRIVE";
+
+struct InterBrainCommandPacket {
+  std::uint32_t magic;
+  std::uint32_t sequence;
+  std::int16_t leftY;
+  std::int16_t rightY;
+  std::uint8_t l1;
+  std::uint8_t r1;
+  std::uint8_t reserved0;
+  std::uint8_t reserved1;
+  std::uint32_t timestampMs;
+};
+
+bool consumeLatestPacket(pros::Link &link, InterBrainCommandPacket &outPacket) {
+  bool consumed = false;
+  while (link.raw_receivable_size() >= sizeof(InterBrainCommandPacket)) {
+    InterBrainCommandPacket candidate{};
+    const auto bytes = link.receive(&candidate, sizeof(candidate));
+    if (bytes != sizeof(candidate) || candidate.magic != kPacketMagic) {
+      continue;
+    }
+    outPacket = candidate;
+    consumed = true;
+  }
+  return consumed;
+}
+}  // namespace
+
+void initialize() {
+  pros::lcd::initialize();
+  pros::lcd::set_text(0, "project-right-drive");
+  pros::lcd::set_text(1, "RX right drive");
+}
+
+void disabled() {}
+void competition_initialize() {}
+void autonomous() {}
+
+void opcontrol() {
+  pros::MotorGroup right_drive({1, 2, 3, 4, 5, 6, 7, 8});
+  pros::Link control_link(kRightDriveLinkPort, kRightDriveLinkID, pros::E_LINK_RX);
+
+  InterBrainCommandPacket packet{};
+  std::uint32_t lastPacketMs = pros::millis();
+
+  while (true) {
+    if (consumeLatestPacket(control_link, packet)) {
+      lastPacketMs = pros::millis();
+    }
+
+    if (pros::millis() - lastPacketMs > kPacketTimeoutMs) {
+      right_drive.move(0);
+    } else {
+      right_drive.move(packet.rightY);
+    }
+
+    pros::delay(10);
+  }
+}
+"""
+        case .eject:
+            return """
+#include "main.h"
+#include "pros/link.hpp"
+#include <cstdint>
+
+// GOODEBOT_INTER_BRAIN_PACKET_V1
+namespace {
+constexpr std::uint32_t kPacketMagic = 0x4742504B;  // "GBPK"
+constexpr std::uint32_t kPacketTimeoutMs = 120;
+constexpr std::uint8_t kEjectLinkPort = 21;
+constexpr char kEjectLinkID[] = "GB_EJECT";
+
+struct InterBrainCommandPacket {
+  std::uint32_t magic;
+  std::uint32_t sequence;
+  std::int16_t leftY;
+  std::int16_t rightY;
+  std::uint8_t l1;
+  std::uint8_t r1;
+  std::uint8_t reserved0;
+  std::uint8_t reserved1;
+  std::uint32_t timestampMs;
+};
+
+bool consumeLatestPacket(pros::Link &link, InterBrainCommandPacket &outPacket) {
+  bool consumed = false;
+  while (link.raw_receivable_size() >= sizeof(InterBrainCommandPacket)) {
+    InterBrainCommandPacket candidate{};
+    const auto bytes = link.receive(&candidate, sizeof(candidate));
+    if (bytes != sizeof(candidate) || candidate.magic != kPacketMagic) {
+      continue;
+    }
+    outPacket = candidate;
+    consumed = true;
+  }
+  return consumed;
+}
+}  // namespace
+
+void initialize() {
+  pros::lcd::initialize();
+  pros::lcd::set_text(0, "project-eject");
+  pros::lcd::set_text(1, "RX L1/R1 for 6 motors");
+}
+
+void disabled() {}
+void competition_initialize() {}
+void autonomous() {}
+
+void opcontrol() {
+  pros::MotorGroup eject_motors({1, 2, 3, 4, 5, 6});
+  pros::Link control_link(kEjectLinkPort, kEjectLinkID, pros::E_LINK_RX);
+
+  InterBrainCommandPacket packet{};
+  std::uint32_t lastPacketMs = pros::millis();
+
+  while (true) {
+    if (consumeLatestPacket(control_link, packet)) {
+      lastPacketMs = pros::millis();
+    }
+
+    if (pros::millis() - lastPacketMs > kPacketTimeoutMs) {
+      eject_motors.move(0);
+      pros::delay(10);
+      continue;
+    }
+
+    if (packet.l1 == 1U && packet.r1 == 0U) {
+      eject_motors.move(127);
+    } else if (packet.r1 == 1U && packet.l1 == 0U) {
+      eject_motors.move(-127);
+    } else {
+      eject_motors.move(0);
+    }
+
+    pros::delay(10);
+  }
+}
+"""
+        }
+    }
+
+    @discardableResult
+    public func applyInterBrainPacketTemplateForCurrentWorkspace(force: Bool = true) -> String? {
+        var roleProjects: [InterBrainRole: ProsProject] = [:]
+        for project in projects {
+            guard let role = interBrainRole(for: project) else { continue }
+            if roleProjects[role] == nil {
+                roleProjects[role] = project
+            }
+        }
+
+        guard roleProjects.count == InterBrainRole.allCases.count else {
+            return "Inter-brain template needs project-left-drive, project-right-drive, and project-eject in the active workspace."
+        }
+
+        let fm = FileManager.default
+        var appliedCount = 0
+        var skippedCustomCount = 0
+
+        for role in InterBrainRole.allCases {
+            guard let project = roleProjects[role] else { continue }
+            let mainPath = URL(fileURLWithPath: projectPath(project)).appendingPathComponent("src/main.cpp").path
+            let target = interBrainPacketMainCpp(for: role)
+
+            let existing = (try? String(contentsOfFile: mainPath, encoding: .utf8)) ?? ""
+            if existing == target {
+                continue
+            }
+
+            if !force && !matchesLegacyMultiBrainTemplate(existing, role: role) {
+                skippedCustomCount += 1
+                appendLog("Skipped \(role.projectTag): custom main.cpp detected (use force apply to overwrite).")
+                continue
+            }
+
+            if !existing.isEmpty {
+                let backupPath = mainPath + ".pre_interbrain_backup"
+                if !fm.fileExists(atPath: backupPath) {
+                    do {
+                        try existing.write(toFile: backupPath, atomically: true, encoding: .utf8)
+                    } catch {
+                        return "Failed creating backup for \(role.projectTag): \(error.localizedDescription)"
+                    }
+                }
+            }
+
+            do {
+                let parent = URL(fileURLWithPath: mainPath).deletingLastPathComponent().path
+                if !fm.fileExists(atPath: parent) {
+                    try fm.createDirectory(atPath: parent, withIntermediateDirectories: true)
+                }
+                try target.write(toFile: mainPath, atomically: true, encoding: .utf8)
+                appliedCount += 1
+            } catch {
+                return "Failed writing inter-brain packet template for \(role.projectTag): \(error.localizedDescription)"
+            }
+        }
+
+        if appliedCount > 0 {
+            let mode = force ? "force-applied" : "applied"
+            appendLog("Inter-brain command packet template \(mode) to \(appliedCount) project(s).")
+            DispatchQueue.main.async {
+                self.repositorySelectionStatus = "Inter-brain packet template applied to \(appliedCount) project(s)."
+            }
+        } else if skippedCustomCount > 0 {
+            DispatchQueue.main.async {
+                self.repositorySelectionStatus = "Inter-brain packet template skipped for \(skippedCustomCount) custom project(s)."
+            }
+        }
+
+        return nil
+    }
+
+    private func escapedCppString(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+    }
+
+    private func screenButtonActionCode(_ kind: GoodebotScreenButtonActionKind) -> String {
+        kind.rawValue
+            .uppercased()
+            .replacingOccurrences(of: " ", with: "_")
+    }
+
+    private func screenButtonArgument(for button: GoodebotOperatorButtonBlueprint) -> String {
+        switch button.actionKind {
+        case .runBlueprintAction:
+            return button.action.rawValue
+        case .openPage:
+            return button.argument.isEmpty ? GoodebotScreenPage.home.rawValue : button.argument
+        default:
+            return button.argument
+        }
+    }
+
+    private func screenButtonNumericValue(for button: GoodebotOperatorButtonBlueprint) -> Int {
+        switch button.actionKind {
+        case .runAutonSlot, .selectAutonSlot:
+            return min(8, max(1, Int(round(button.value))))
+        default:
+            return Int(round(button.value))
+        }
+    }
+
+    private func generatedScreenLayoutHeaderContents(
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) -> String {
+        let buttons = blueprint.operatorButtons
+        let page = buttons.first(where: { $0.actionKind == .openPage })?.argument
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let primaryPage = page?.isEmpty == false ? page! : GoodebotScreenPage.home.rawValue
+        let statusLine = "Buttons: \(buttons.count) ready"
+
+        let buttonLines: [String]
+        if buttons.isEmpty {
+            buttonLines = [
+                "  {\"Goodebot\", \"NONE\", \"\", 0, 0, 0, 0, 0, \"#2C7BE5\"}"
+            ]
+        } else {
+            buttonLines = buttons.map { button in
+                let x = Int(round(button.positionX * 480))
+                let y = Int(round(button.positionY * 240))
+                let width = Int(round(button.width * 480))
+                let height = Int(round(button.height * 240))
+                return "  {\"\(escapedCppString(button.title))\", \"\(screenButtonActionCode(button.actionKind))\", \"\(escapedCppString(screenButtonArgument(for: button)))\", \(screenButtonNumericValue(for: button)), \(x), \(y), \(width), \(height), \"\(escapedCppString(button.tintHex))\"}"
+            }
+        }
+
+        let buttonCount = buttons.count
+        return """
+#pragma once
+
+#include "main.h"
+
+struct GoodebotScreenButtonSpec {
+  const char* title;
+  const char* action_kind;
+  const char* argument;
+  int numeric_value;
+  int x;
+  int y;
+  int width;
+  int height;
+  const char* tint;
+};
+
+static const char* GOODEBOT_SCREEN_PROJECT = "\(escapedCppString(projectName))";
+static const char* GOODEBOT_SCREEN_PRIMARY_PAGE = "\(escapedCppString(primaryPage))";
+static const char* GOODEBOT_SCREEN_STATUS_LINE = "\(escapedCppString(statusLine))";
+static const int GOODEBOT_SCREEN_BUTTON_COUNT = \(buttonCount);
+static const GoodebotScreenButtonSpec GOODEBOT_SCREEN_BUTTONS[\(max(buttonCount, 1))] = {
+\(buttonLines.joined(separator: ",\n"))
+};
+
+inline void goodebot_custom_button_callback(const char* function_name) {
+  pros::lcd::set_text(7, function_name);
+}
+"""
+    }
+
+    private func generatedScreenLayoutJSONData(
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) -> Data? {
+        let payload: [String: Any] = [
+            "projectName": projectName,
+            "primaryPage": blueprint.operatorButtons.first(where: { $0.actionKind == .openPage })?.argument ?? GoodebotScreenPage.home.rawValue,
+            "buttons": blueprint.operatorButtons.map { button in
+                [
+                    "title": button.title,
+                    "actionKind": button.actionKind.rawValue,
+                    "action": button.action.rawValue,
+                    "value": button.value,
+                    "argument": screenButtonArgument(for: button),
+                    "positionX": button.positionX,
+                    "positionY": button.positionY,
+                    "width": button.width,
+                    "height": button.height,
+                    "tintHex": button.tintHex
+                ]
+            }
+        ]
+        return try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
+    }
+
+    private func writeGeneratedScreenLayoutArtifacts(
+        at projectURL: URL,
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) {
+        let fm = FileManager.default
+        let includeURL = projectURL.appendingPathComponent("include")
+        let staticURL = projectURL.appendingPathComponent("static")
+
+        do {
+            try fm.createDirectory(at: includeURL, withIntermediateDirectories: true)
+            try fm.createDirectory(at: staticURL, withIntermediateDirectories: true)
+            try generatedScreenLayoutHeaderContents(projectName: projectName, blueprint: blueprint)
+                .write(to: includeURL.appendingPathComponent("goodebot_screen_layout.h"), atomically: true, encoding: .utf8)
+            if let jsonData = generatedScreenLayoutJSONData(projectName: projectName, blueprint: blueprint) {
+                try jsonData.write(to: staticURL.appendingPathComponent("goodebot_screen_layout.json"), options: .atomic)
+            }
+        } catch {
+            appendLog("Failed writing screen layout artifacts for \(projectName): \(error.localizedDescription)")
+        }
+    }
+
+    private func generatedStarterMainCpp(
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) -> String {
+        if blueprint.setupMode == .multiBrain {
+            if let role = interBrainRole(forProjectName: projectName) {
+                return interBrainPacketMainCpp(for: role)
+            } else {
+                return """
+#include "main.h"
+
+void initialize() {
+  pros::lcd::initialize();
+  pros::lcd::set_text(0, "project-eject");
+}
+
+void disabled() {}
+void competition_initialize() {}
+void autonomous() {}
+
+void opcontrol() {
+  pros::Controller master(pros::E_CONTROLLER_MASTER);
+  pros::MotorGroup system_motors({1, 2, 3, 4, 5, 6});
+  while (true) {
+    const bool l1 = master.get_digital(DIGITAL_L1);
+    const bool r1 = master.get_digital(DIGITAL_R1);
+
+    if (l1 && !r1) {
+      system_motors.move(127);
+    } else if (r1 && !l1) {
+      system_motors.move(-127);
+    } else {
+      system_motors.move(0);
+    }
+    pros::delay(20);
+    }
+}
+"""
+            }
+        } else {
+            let portsSummary = blueprint.ports
+                .sorted { $0.port < $1.port }
+                .filter { $0.deviceType != .none }
+                .map { cfg in
+                    "// P\(cfg.port) \(cfg.deviceType.rawValue) group=\(cfg.group.rawValue) power=\(cfg.power) reversed=\(cfg.reversed)"
+                }
+                .joined(separator: "\n")
+            let escapedProjectName = escapedCppString(projectName)
+
+            return """
+#include "main.h"
+#include "goodebot_screen_layout.h"
+
+void initialize() {
+  pros::lcd::initialize();
+  pros::lcd::set_text(0, "\(escapedProjectName)");
+  pros::lcd::set_text(1, GOODEBOT_SCREEN_PRIMARY_PAGE);
+  pros::lcd::set_text(2, GOODEBOT_SCREEN_STATUS_LINE);
+}
+
+void disabled() {}
+void competition_initialize() {}
+void autonomous() {}
+
+void opcontrol() {
+\(portsSummary.isEmpty ? "  // Configure motors from Goodebot wizard." : portsSummary)
+  // GOODEBOT_SCREEN_BUTTONS exposes draggable blueprint buttons as structured
+  // specs for Easy-Template or custom touchscreen code.
+  while (true) {
+    pros::delay(20);
+  }
+}
+"""
+        }
+    }
+
+    private func fallbackProsProjectContents(projectName: String) -> String {
+        """
+{
+  "target": "v5",
+  "project_name": "\(projectName)",
+  "template": "goodebot_wizard"
+}
+"""
+    }
+
+    private func shouldRefreshProsProjectFile(at projectURL: URL) -> Bool {
+        let projectProsURL = projectURL.appendingPathComponent(prosProjectFileName)
+        guard let data = try? Data(contentsOf: projectProsURL),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return true
+        }
+        if let template = object["template"] as? String, template == "goodebot_wizard" {
+            return true
+        }
+        return object["templates"] == nil && object["kernel"] == nil
+    }
+
+    private func updateProsProjectMetadata(at projectURL: URL, projectName: String) {
+        let projectProsURL = projectURL.appendingPathComponent(prosProjectFileName)
+        guard let data = try? Data(contentsOf: projectProsURL),
+              var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return
+        }
+
+        object["project_name"] = projectName
+        guard let updated = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
+              var text = String(data: updated, encoding: .utf8) else {
+            return
+        }
+        if !text.hasSuffix("\n") {
+            text.append("\n")
+        }
+        try? text.write(to: projectProsURL, atomically: true, encoding: .utf8)
+    }
+
+    private func scaffoldRelativePath(for entry: URL, under sourceRoot: URL) -> String {
+        let rootCandidates = [
+            sourceRoot.resolvingSymlinksInPath().standardizedFileURL.path,
+            sourceRoot.standardizedFileURL.path,
+            sourceRoot.path
+        ]
+        let entryCandidates = [
+            entry.resolvingSymlinksInPath().standardizedFileURL.path,
+            entry.standardizedFileURL.path,
+            entry.path
+        ]
+
+        for rootPath in rootCandidates {
+            let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+            for entryPath in entryCandidates where entryPath.hasPrefix(prefix) {
+                return String(entryPath.dropFirst(prefix.count))
+            }
+        }
+
+        return entry.lastPathComponent
+    }
+
+    private func repairedLegacyProsScaffoldEntryName(_ name: String) -> String? {
+        guard name.hasPrefix("private"), name.count > "private".count else {
+            return nil
+        }
+        let repaired = String(name.dropFirst("private".count))
+        return repaired.isEmpty ? nil : repaired
+    }
+
+    @discardableResult
+    private func repairLegacyPrivateProsScaffoldIfNeeded(at projectURL: URL) -> Bool {
+        let fm = FileManager.default
+        guard isDirectory(projectURL.path),
+              let entries = try? fm.contentsOfDirectory(at: projectURL, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else {
+            return false
+        }
+
+        let malformed = entries.compactMap { entry -> (URL, String)? in
+            guard let repairedName = repairedLegacyProsScaffoldEntryName(entry.lastPathComponent) else {
+                return nil
+            }
+            return (entry, repairedName)
+        }
+
+        guard !malformed.isEmpty else {
+            return false
+        }
+
+        appendLog("Repairing malformed PROS scaffold filenames for \(projectURL.lastPathComponent).")
+        var repairedAny = false
+
+        for (entry, repairedName) in malformed {
+            let destinationURL = projectURL.appendingPathComponent(repairedName)
+            let isDirectoryEntry = (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+
+            do {
+                if isDirectoryEntry {
+                    try copyProsScaffoldContents(
+                        from: entry,
+                        to: destinationURL,
+                        preserveExistingMainCpp: repairedName == "src"
+                    )
+                    try fm.removeItem(at: entry)
+                } else if fm.fileExists(atPath: destinationURL.path) {
+                    try fm.removeItem(at: entry)
+                } else {
+                    try fm.moveItem(at: entry, to: destinationURL)
+                }
+                repairedAny = true
+            } catch {
+                appendLog("Failed repairing malformed PROS scaffold entry \(entry.lastPathComponent): \(error.localizedDescription)")
+            }
+        }
+
+        if repairedAny {
+            appendLog("Malformed PROS scaffold repaired for \(projectURL.lastPathComponent).")
+        }
+
+        return repairedAny
+    }
+
+    private func copyProsScaffoldContents(
+        from sourceRoot: URL,
+        to destinationRoot: URL,
+        replacing relativePathsToReplace: Set<String> = [],
+        preserveExistingMainCpp: Bool
+    ) throws {
+        let fm = FileManager.default
+        guard let enumerator = fm.enumerator(
+            at: sourceRoot,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [],
+            errorHandler: { _, _ in true }
+        ) else {
+            return
+        }
+
+        for case let entry as URL in enumerator {
+            let resourceValues = try entry.resourceValues(forKeys: [.isDirectoryKey])
+            let relativePath = scaffoldRelativePath(for: entry, under: sourceRoot)
+            if relativePath.isEmpty {
+                continue
+            }
+
+            let destinationURL = destinationRoot.appendingPathComponent(relativePath)
+            if resourceValues.isDirectory == true {
+                try fm.createDirectory(at: destinationURL, withIntermediateDirectories: true)
+                continue
+            }
+
+            if preserveExistingMainCpp,
+               relativePath == "src/main.cpp",
+               fm.fileExists(atPath: destinationURL.path) {
+                continue
+            }
+
+            let shouldReplace = relativePathsToReplace.contains(relativePath)
+            if fm.fileExists(atPath: destinationURL.path) {
+                guard shouldReplace else {
+                    continue
+                }
+                try fm.removeItem(at: destinationURL)
+            } else {
+                let parent = destinationURL.deletingLastPathComponent()
+                try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+            }
+
+            try fm.copyItem(at: entry, to: destinationURL)
+        }
+    }
+
+    private func runCommandCaptureSync(
+        _ cmd: [String],
+        cwd: String? = nil,
+        timeoutSeconds: TimeInterval = 240,
+        nonInteractive: Bool = false,
+        extraEnv: [String: String] = [:]
+    ) -> (Int32, String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: cmd.first ?? "")
+        process.arguments = Array(cmd.dropFirst())
+
+        var env = ProcessInfo.processInfo.environment
+        if nonInteractive {
+            env["GIT_TERMINAL_PROMPT"] = "0"
+            env["GCM_INTERACTIVE"] = "Never"
+            env["GH_PROMPT_DISABLED"] = "1"
+            env["CI"] = "1"
+        }
+        for (key, value) in extraEnv {
+            env[key] = value
+        }
+        process.environment = env
+        if let cwd {
+            process.currentDirectoryURL = URL(fileURLWithPath: cwd)
+        }
+
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        let inputPipe = Pipe()
+        process.standardInput = inputPipe
+        inputPipe.fileHandleForWriting.closeFile()
+
+        let outputLock = NSLock()
+        var capturedOutput = ""
+
+        do {
+            try process.run()
+        } catch {
+            return (-1, "Failed: \(error.localizedDescription)")
+        }
+
+        let handle = pipe.fileHandleForReading
+        handle.readabilityHandler = { fh in
+            let data = fh.availableData
+            guard !data.isEmpty,
+                  let text = String(data: data, encoding: .utf8),
+                  !text.isEmpty else {
+                return
+            }
+            outputLock.lock()
+            capturedOutput.append(text)
+            outputLock.unlock()
+        }
+
+        let started = Date()
+        var didTimeout = false
+        while process.isRunning {
+            if Date().timeIntervalSince(started) > timeoutSeconds {
+                didTimeout = true
+                process.terminate()
+                let killDeadline = Date().addingTimeInterval(2.0)
+                while process.isRunning && Date() < killDeadline {
+                    Thread.sleep(forTimeInterval: 0.05)
+                }
+                if process.isRunning {
+                    process.terminate()
+                }
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+
+        process.waitUntilExit()
+        handle.readabilityHandler = nil
+        outputLock.lock()
+        let output = capturedOutput
+        outputLock.unlock()
+        return (didTimeout ? -2 : process.terminationStatus, output)
+    }
+
+    @discardableResult
+    private func installProsProjectScaffold(
+        at projectURL: URL,
+        projectName: String,
+        preserveExistingMainCpp: Bool,
+        replaceProjectFileIfNeeded: Bool
+    ) -> Bool {
+        let fm = FileManager.default
+
+        do {
+            try fm.createDirectory(at: projectURL, withIntermediateDirectories: true)
+        } catch {
+            appendLog("Failed creating project folder for \(projectName): \(error.localizedDescription)")
+            return false
+        }
+
+        guard let prosPath = prosExecutablePath() else {
+            appendLog("PROS scaffold skipped for \(projectName): PROS CLI not found.")
+            return false
+        }
+
+        let tempRoot = fm.temporaryDirectory.appendingPathComponent("GoodebotProsScaffold-\(UUID().uuidString)")
+        let scaffoldURL = tempRoot.appendingPathComponent(projectURL.lastPathComponent)
+        defer {
+            if fm.fileExists(atPath: tempRoot.path) {
+                try? fm.removeItem(at: tempRoot)
+                appendLog("Temporary PROS scaffold deleted for \(projectName).")
+            }
+        }
+
+        do {
+            try fm.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        } catch {
+            appendLog("Failed creating temp scaffold folder for \(projectName): \(error.localizedDescription)")
+            return false
+        }
+
+        let command = [prosPath, "c", "new-project", scaffoldURL.path, "v5", "--no-default-libs"]
+        appendLog("$ pros c new-project \(projectURL.path) v5 --no-default-libs [\(projectName)]")
+        let (status, output) = runCommandCaptureSync(
+            command,
+            cwd: tempRoot.path,
+            timeoutSeconds: 120,
+            extraEnv: prosExecutionEnvironment()
+        )
+        let trimmedOutput = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedOutput.isEmpty {
+            appendLog(trimmedOutput)
+        }
+        guard status == 0 else {
+            appendLog("PROS scaffold generation failed for \(projectName) (code \(status)).")
+            return false
+        }
+
+        let replacePaths = replaceProjectFileIfNeeded && shouldRefreshProsProjectFile(at: projectURL)
+            ? Set([prosProjectFileName])
+            : []
+
+        do {
+            try copyProsScaffoldContents(
+                from: scaffoldURL,
+                to: projectURL,
+                replacing: replacePaths,
+                preserveExistingMainCpp: preserveExistingMainCpp
+            )
+            updateProsProjectMetadata(at: projectURL, projectName: projectName)
+            appendLog("PROS scaffold ready for \(projectName): \(projectURL.path)")
+            return true
+        } catch {
+            appendLog("Failed installing PROS scaffold for \(projectName): \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    private func writeFallbackStarterProject(
+        at projectURL: URL,
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) {
+        let fm = FileManager.default
+        let srcURL = projectURL.appendingPathComponent("src")
+        do {
+            try fm.createDirectory(at: srcURL, withIntermediateDirectories: true)
+        } catch {
+            appendLog("Failed creating fallback starter project directory: \(projectName)")
+            return
+        }
+
+        try? fallbackProsProjectContents(projectName: projectName)
+            .write(to: projectURL.appendingPathComponent(prosProjectFileName), atomically: true, encoding: .utf8)
+        try? generatedStarterMainCpp(projectName: projectName, blueprint: blueprint)
+            .write(to: srcURL.appendingPathComponent("main.cpp"), atomically: true, encoding: .utf8)
+        writeGeneratedScreenLayoutArtifacts(at: projectURL, projectName: projectName, blueprint: blueprint)
+    }
+
+    private func writeStarterProject(
+        at projectURL: URL,
+        projectName: String,
+        blueprint: GoodebotWorkspaceBlueprint
+    ) {
+        let scaffoldInstalled = installProsProjectScaffold(
+            at: projectURL,
+            projectName: projectName,
+            preserveExistingMainCpp: false,
+            replaceProjectFileIfNeeded: true
+        )
+
+        if !scaffoldInstalled {
+            writeFallbackStarterProject(at: projectURL, projectName: projectName, blueprint: blueprint)
+        }
+
+        let srcURL = projectURL.appendingPathComponent("src")
+        do {
+            try FileManager.default.createDirectory(at: srcURL, withIntermediateDirectories: true)
+            try generatedStarterMainCpp(projectName: projectName, blueprint: blueprint)
+                .write(to: srcURL.appendingPathComponent("main.cpp"), atomically: true, encoding: .utf8)
+            writeGeneratedScreenLayoutArtifacts(at: projectURL, projectName: projectName, blueprint: blueprint)
+        } catch {
+            appendLog("Failed writing starter source for \(projectName): \(error.localizedDescription)")
+        }
+    }
+
+    private func applyWizardPortMap(_ blueprint: GoodebotWorkspaceBlueprint) {
+        let drive = blueprint.ports
+            .filter { $0.deviceType == .motor && $0.group == .drive }
+            .sorted { $0.port < $1.port }
+        let intake = blueprint.ports
+            .filter { $0.deviceType == .motor && $0.group == .intake }
+            .sorted { $0.port < $1.port }
+        let outake = blueprint.ports
+            .filter { $0.deviceType == .motor && $0.group == .outake }
+            .sorted { $0.port < $1.port }
+        let eject = blueprint.ports
+            .filter { $0.deviceType == .motor && $0.group == .eject }
+            .sorted { $0.port < $1.port }
+        let pneumatics = blueprint.ports
+            .filter { $0.deviceType == .pneumatic }
+            .sorted { $0.port < $1.port }
+
+        let driveByPort = Dictionary(uniqueKeysWithValues: drive.map { ($0.port, $0) })
+        var leftPorts = blueprint.driveLeftPorts
+        var rightPorts = blueprint.driveRightPorts
+
+        if (leftPorts.isEmpty || rightPorts.isEmpty) && !drive.isEmpty {
+            let reversed = drive.filter { $0.reversed }
+            let forward = drive.filter { !$0.reversed }
+            if leftPorts.isEmpty && rightPorts.isEmpty && !reversed.isEmpty && !forward.isEmpty {
+                leftPorts = reversed.map(\.port)
+                rightPorts = forward.map(\.port)
+            }
+        }
+
+        if leftPorts.isEmpty && rightPorts.isEmpty && !drive.isEmpty {
+            let sorted = drive.map(\.port)
+            let midpoint = max(1, sorted.count / 2)
+            leftPorts = Array(sorted.prefix(midpoint))
+            rightPorts = Array(sorted.dropFirst(midpoint))
+        }
+
+        let leftConfigs = leftPorts.compactMap { driveByPort[$0] }
+        let rightConfigs = rightPorts.compactMap { driveByPort[$0] }
+
+        func applyDrive(_ configs: [GoodebotPortConfig], to slots: [WritableKeyPath<PortMap, PortValue>]) {
+            for (index, keyPath) in slots.enumerated() where configs.indices.contains(index) {
+                let cfg = configs[index]
+                portMap[keyPath: keyPath] = PortValue(value: cfg.port, reversed: cfg.reversed)
+            }
+        }
+
+        if !leftConfigs.isEmpty || !rightConfigs.isEmpty {
+            applyDrive(leftConfigs, to: [\PortMap.leftOuter1, \PortMap.leftOuter2, \PortMap.leftMiddle])
+            applyDrive(rightConfigs, to: [\PortMap.rightOuter1, \PortMap.rightOuter2, \PortMap.rightMiddle])
+        } else if drive.count >= 6 {
+            portMap.leftOuter1 = PortValue(value: drive[0].port, reversed: drive[0].reversed)
+            portMap.leftOuter2 = PortValue(value: drive[1].port, reversed: drive[1].reversed)
+            portMap.leftMiddle = PortValue(value: drive[2].port, reversed: drive[2].reversed)
+            portMap.rightOuter1 = PortValue(value: drive[3].port, reversed: drive[3].reversed)
+            portMap.rightOuter2 = PortValue(value: drive[4].port, reversed: drive[4].reversed)
+            portMap.rightMiddle = PortValue(value: drive[5].port, reversed: drive[5].reversed)
+        }
+        if let firstIntake = intake.first {
+            portMap.intakeLeft = PortValue(value: firstIntake.port, reversed: firstIntake.reversed)
+        }
+        if intake.count > 1 && outake.isEmpty {
+            let cfg = intake[1]
+            portMap.intakeRight = PortValue(value: cfg.port, reversed: cfg.reversed)
+        }
+        if let firstOutake = outake.first {
+            portMap.intakeRight = PortValue(value: firstOutake.port, reversed: firstOutake.reversed)
+        }
+        if let firstEject = eject.first {
+            portMap.eject = PortValue(value: firstEject.port, reversed: firstEject.reversed)
+        } else {
+            portMap.eject = PortValue(value: 0, reversed: false)
+        }
+        if let firstPneumatic = pneumatics.first {
+            portMap.pneumatic = PortValue(value: firstPneumatic.port, reversed: firstPneumatic.reversed)
+        } else {
+            portMap.pneumatic = PortValue(value: 0, reversed: false)
+        }
+
+        let imu = min(max(blueprint.imuPort, 1), 21)
+        portMap.imu = imu
+        portMapStatus = "Port map generated from wizard configuration."
+    }
+
+    private func appendReleaseLog(_ text: String) {
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        DispatchQueue.main.async {
+            self.releaseLog.append("[\(timestamp)] \(text)\n")
+        }
+    }
+
+    private func updateReleaseStatus(success: Bool, message: String) {
+        DispatchQueue.main.async {
+            self.releaseStatusIsSuccess = success
+            self.releaseStatusMessage = message
+            self.gitReleaseState = success ? .success : .failed
+        }
+        appendReleaseLog(message)
+    }
+
+    private func setRepoOperationState(
+        _ state: RepoOperationState,
+        for keyPath: ReferenceWritableKeyPath<TaheraModel, RepoOperationState>
+    ) {
+        DispatchQueue.main.async {
+            self[keyPath: keyPath] = state
+        }
+    }
+
+    private func firstMeaningfulLine(_ text: String) -> String {
+        for line in text.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                return trimmed
+            }
+        }
+        return ""
+    }
+
+    private func isReleaseNotFoundError(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("release not found") || (lower.contains("not found") && lower.contains("release"))
+    }
+
+    private func isReleaseAlreadyExistsError(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("already exists") || lower.contains("already a release")
+    }
+
+    private func releaseFailureMessage(defaultMessage: String, output: String) -> String {
+        let detail = firstMeaningfulLine(output)
+        if detail.isEmpty {
+            return defaultMessage
+        }
+        return "\(defaultMessage) \(detail)"
+    }
+
+    private func outputIndicatesNoUpstreamBranch(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("has no upstream branch")
+            || (lower.contains("set-upstream") && lower.contains("git push"))
+    }
+
+    private func outputIndicatesNonFastForwardPush(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("non-fast-forward")
+            || lower.contains("fetch first")
+            || lower.contains("tip of your current branch is behind")
+            || lower.contains("failed to push some refs")
+    }
+
+    private func outputIndicatesRebaseConflict(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("conflict")
+            || lower.contains("resolve all conflicts manually")
+            || lower.contains("could not apply")
+    }
+
+    private func outputIndicatesLocalOverwriteDuringPull(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("local changes to the following files would be overwritten by merge")
+            || lower.contains("would be overwritten by merge")
+            || lower.contains("would be overwritten by checkout")
+            || lower.contains("untracked working tree files would be overwritten")
+            || lower.contains("could not execute the todo command")
+            || lower.contains("rebasing (")
+    }
+
+    private func outputIndicatesAuthFailure(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("authentication failed")
+            || lower.contains("could not read username")
+            || lower.contains("permission denied")
+            || lower.contains("repository not found")
+    }
+
+    private func currentBranchName(completion: @escaping (String?) -> Void) {
+        runCommandCapture(
+            [gitExecutable(), "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd: repoPath,
+            label: "git rev-parse --abbrev-ref HEAD",
+            timeoutSeconds: 20,
+            nonInteractive: true
+        ) { status, output in
+            guard status == 0 else {
+                completion(nil)
+                return
+            }
+            let branch = self.firstMeaningfulLine(output)
+            guard !branch.isEmpty, branch != "HEAD" else {
+                completion(nil)
+                return
+            }
+            completion(branch)
+        }
+    }
+
+    private var homeDirectoryURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+    }
+
+    private var documentsDirectoryURL: URL {
+        if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            return documents
+        }
+        return homeDirectoryURL.appendingPathComponent("Documents", isDirectory: true)
+    }
+
+    private var defaultWorkspaceRootURL: URL {
+        documentsDirectoryURL.appendingPathComponent("GoodebotWorkspaces", isDirectory: true)
+    }
+
+    private var defaultWorkspaceProfilesRootURL: URL {
+        documentsDirectoryURL.appendingPathComponent("GoodebotProfiles", isDirectory: true)
+    }
+
+    @discardableResult
+    public func primeDocumentsWorkspaceAccess() -> String? {
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: defaultWorkspaceRootURL, withIntermediateDirectories: true)
+            try fm.createDirectory(at: defaultWorkspaceProfilesRootURL, withIntermediateDirectories: true)
+            _ = try? fm.contentsOfDirectory(at: documentsDirectoryURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+            appendLog("Prepared Documents workspace folders at: \(documentsDirectoryURL.path)")
+            return nil
+        } catch {
+            appendLog("Documents workspace folder access failed: \(error.localizedDescription)")
+            return "Documents workspace folder access failed: \(error.localizedDescription)"
+        }
+    }
+
+    private var pathSeparatorCharacter: Character {
+        #if os(Windows)
+        return ";"
+        #else
+        return ":"
+        #endif
+    }
+
+    private func isExecutablePath(_ path: String) -> Bool {
+        #if os(Windows)
+        return FileManager.default.fileExists(atPath: path)
+        #else
+        return FileManager.default.isExecutableFile(atPath: path)
+        #endif
+    }
+
+    private func executableCandidates(for name: String) -> [String] {
+        #if os(Windows)
+        let lower = name.lowercased()
+        if lower.hasSuffix(".exe") || lower.hasSuffix(".bat") || lower.hasSuffix(".cmd") {
+            return [name]
+        }
+        return [name + ".exe", name + ".cmd", name + ".bat", name]
+        #else
+        return [name]
+        #endif
+    }
+
+    private func resolveExecutable(_ name: String, preferredPaths: [String]) -> String? {
+        for path in preferredPaths where isExecutablePath(path) {
+            return path
+        }
+        if let pathEnv = ProcessInfo.processInfo.environment["PATH"] {
+            let candidates = executableCandidates(for: name)
+            for rawDir in pathEnv.split(separator: pathSeparatorCharacter).map(String.init) {
+                let dir = rawDir.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !dir.isEmpty else { continue }
+                for candidateName in candidates {
+                    let candidate = URL(fileURLWithPath: dir).appendingPathComponent(candidateName).path
+                    if isExecutablePath(candidate) {
+                        return candidate
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    private func ghExecutablePath() -> String? {
+        #if os(Windows)
+        let home = homeDirectoryURL
+        return resolveExecutable("gh", preferredPaths: [
+            home.appendingPathComponent("AppData/Local/Programs/GitHub CLI/gh.exe").path,
+            "C:\\Program Files\\GitHub CLI\\gh.exe",
+            "C:\\Program Files (x86)\\GitHub CLI\\gh.exe"
+        ])
+        #elseif os(Linux)
+        return resolveExecutable("gh", preferredPaths: [
+            "/usr/local/bin/gh",
+            "/usr/bin/gh"
+        ])
+        #else
+        return resolveExecutable("gh", preferredPaths: [
+            "/opt/homebrew/bin/gh",
+            "/usr/local/bin/gh",
+            "/usr/bin/gh"
+        ])
+        #endif
+    }
+
+    private func prosExecutablePath() -> String? {
+        let home = homeDirectoryURL
+        #if os(Windows)
+        return resolveExecutable("pros", preferredPaths: [
+            home.appendingPathComponent("AppData/Local/Programs/PROS/pros.exe").path,
+            "C:\\Program Files\\PROS\\pros.exe",
+            "C:\\Program Files (x86)\\PROS\\pros.exe"
+        ])
+        #elseif os(Linux)
+        return resolveExecutable("pros", preferredPaths: [
+            "/usr/local/bin/pros",
+            "/usr/bin/pros",
+            home.appendingPathComponent(".local/bin/pros").path
+        ])
+        #else
+        return resolveExecutable("pros", preferredPaths: [
+            "/opt/homebrew/bin/pros",
+            "/usr/local/bin/pros",
+            "/opt/local/bin/pros",
+            "/Library/Frameworks/Python.framework/Versions/Current/bin/pros",
+            home.appendingPathComponent("Library/Python/3.13/bin/pros").path,
+            home.appendingPathComponent("Library/Python/3.12/bin/pros").path,
+            home.appendingPathComponent("Library/Python/3.11/bin/pros").path,
+            home.appendingPathComponent("Library/Python/3.10/bin/pros").path,
+            home.appendingPathComponent("Library/Python/3.9/bin/pros").path,
+            home.appendingPathComponent(".local/bin/pros").path
+        ])
+        #endif
+    }
+
+    private func gitExecutablePath() -> String? {
+        let home = homeDirectoryURL
+        #if os(Windows)
+        return resolveExecutable("git", preferredPaths: [
+            home.appendingPathComponent("AppData/Local/Programs/Git/bin/git.exe").path,
+            home.appendingPathComponent("AppData/Local/Programs/Git/cmd/git.exe").path,
+            "C:\\Program Files\\Git\\bin\\git.exe",
+            "C:\\Program Files\\Git\\cmd\\git.exe",
+            "C:\\Program Files (x86)\\Git\\bin\\git.exe",
+            "C:\\Program Files (x86)\\Git\\cmd\\git.exe"
+        ])
+        #elseif os(Linux)
+        return resolveExecutable("git", preferredPaths: [
+            "/usr/local/bin/git",
+            "/usr/bin/git",
+            "/bin/git"
+        ])
+        #else
+        return resolveExecutable("git", preferredPaths: [
+            "/opt/homebrew/bin/git",
+            "/usr/local/bin/git",
+            "/usr/bin/git"
+        ])
+        #endif
+    }
+
+    private func gitExecutable() -> String {
+        gitExecutablePath() ?? "git"
+    }
+
+    private func mergedPath(prepending preferredDirectories: [String]) -> String {
+        var entries: [String] = []
+        var seen = Set<String>()
+
+        func appendUnique(_ path: String) {
+            let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            if seen.insert(trimmed).inserted {
+                entries.append(trimmed)
+            }
+        }
+
+        for directory in preferredDirectories {
+            appendUnique(directory)
+        }
+
+        if let current = ProcessInfo.processInfo.environment["PATH"] {
+            for directory in current.split(separator: pathSeparatorCharacter).map(String.init) {
+                appendUnique(directory)
+            }
+        }
+
+        let defaults: [String]
+        #if os(Windows)
+        defaults = [
+            "C:\\Windows\\System32",
+            "C:\\Windows",
+            "C:\\Windows\\System32\\WindowsPowerShell\\v1.0",
+            "C:\\Program Files\\Git\\bin",
+            "C:\\Program Files\\Git\\cmd"
+        ]
+        #elseif os(Linux)
+        defaults = ["/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+        #else
+        defaults = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+        #endif
+        for defaultDirectory in defaults {
+            appendUnique(defaultDirectory)
+        }
+
+        return entries.joined(separator: String(pathSeparatorCharacter))
+    }
+
+    private func discoveredLocalArmToolchainBins() -> [String] {
+        let localRoot = homeDirectoryURL.appendingPathComponent(".local")
+        guard isDirectory(localRoot.path),
+              let entries = try? FileManager.default.contentsOfDirectory(
+                  at: localRoot,
+                  includingPropertiesForKeys: [.isDirectoryKey],
+                  options: [.skipsHiddenFiles]
+              ) else {
+            return []
+        }
+
+        var bins: [String] = []
+        for entry in entries {
+            let name = entry.lastPathComponent.lowercased()
+            guard name.hasPrefix("arm-gnu-toolchain") else { continue }
+            let binPath = entry.appendingPathComponent("bin").path
+            let compilerPath = URL(fileURLWithPath: binPath).appendingPathComponent("arm-none-eabi-g++").path
+            if FileManager.default.isExecutableFile(atPath: compilerPath) {
+                bins.append(binPath)
+            }
+        }
+        return bins.sorted(by: >)
+    }
+
+    private func prosExecutionEnvironment() -> [String: String] {
+        var preferredDirectories = discoveredLocalArmToolchainBins()
+        let home = homeDirectoryURL
+        #if os(Windows)
+        preferredDirectories.append(contentsOf: [
+            home.appendingPathComponent("AppData/Local/Programs/PROS/toolchain/bin").path,
+            home.appendingPathComponent("AppData/Local/Programs/PROS").path,
+            "C:\\Program Files\\PROS\\toolchain\\bin",
+            "C:\\Program Files (x86)\\PROS\\toolchain\\bin"
+        ])
+        #elseif os(Linux)
+        preferredDirectories.append(contentsOf: [
+            "/usr/local/bin",
+            "/usr/bin",
+            home.appendingPathComponent(".pros/toolchain/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchain/arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchains/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchains/arm-none-eabi/bin").path,
+            home.appendingPathComponent(".local/bin").path
+        ])
+        #else
+        preferredDirectories.append(contentsOf: [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "/opt/local/bin",
+            home.appendingPathComponent(".pros/toolchain/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchain/arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchains/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent(".pros/toolchains/arm-none-eabi/bin").path,
+            home.appendingPathComponent("Library/Application Support/pros/toolchain/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent("Library/Application Support/PROS/toolchain/gcc-arm-none-eabi/bin").path,
+            home.appendingPathComponent("Library/Python/3.13/bin").path,
+            home.appendingPathComponent("Library/Python/3.12/bin").path,
+            home.appendingPathComponent("Library/Python/3.11/bin").path,
+            home.appendingPathComponent("Library/Python/3.10/bin").path,
+            home.appendingPathComponent("Library/Python/3.9/bin").path
+        ])
+        #endif
+        return ["PATH": mergedPath(prepending: preferredDirectories)]
+    }
+
+    private func normalizedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).standardizedFileURL.path
+    }
+
+    private func isDirectory(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    private func isProsProjectDirectory(_ path: String) -> Bool {
+        guard isDirectory(path) else {
+            return false
+        }
+        _ = repairLegacyPrivateProsScaffoldIfNeeded(at: URL(fileURLWithPath: path))
+        let projectFile = URL(fileURLWithPath: path).appendingPathComponent(prosProjectFileName).path
+        return FileManager.default.fileExists(atPath: projectFile)
+    }
+
+    private func hasProsBuildScaffold(at path: String) -> Bool {
+        guard isProsProjectDirectory(path) else {
+            return false
+        }
+        let makefilePath = URL(fileURLWithPath: path).appendingPathComponent("Makefile").path
+        return FileManager.default.fileExists(atPath: makefilePath)
+    }
+
+    @discardableResult
+    private func repairProsProjectScaffoldIfNeeded(project: ProsProject, projectPath: String) -> Bool {
+        guard !hasProsBuildScaffold(at: projectPath) else {
+            return true
+        }
+
+        appendLog("Detected incomplete PROS scaffold for \(project.name). Rebuilding missing project files.")
+        let repaired = installProsProjectScaffold(
+            at: URL(fileURLWithPath: projectPath),
+            projectName: project.name,
+            preserveExistingMainCpp: true,
+            replaceProjectFileIfNeeded: true
+        )
+        if repaired {
+            appendLog("PROS scaffold repaired for \(project.name).")
+        } else {
+            appendLog("PROS scaffold repair failed for \(project.name).")
+        }
+        return repaired
+    }
+
+    private func repoLooksLikeTahera(_ path: String) -> Bool {
+        let requiredPaths = [
+            "Mac Aplications/Tahera/Package.swift",
+            "Pros projects/Tahera_Project/\(prosProjectFileName)",
+            "Pros projects/Auton_Planner_PROS/\(prosProjectFileName)",
+            "Pros projects/Basic_Bonkers_PROS/\(prosProjectFileName)"
+        ]
+        for relative in requiredPaths {
+            let absolute = URL(fileURLWithPath: path).appendingPathComponent(relative).path
+            if !FileManager.default.fileExists(atPath: absolute) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private func preferredGitHubRoot() -> String {
+        documentsDirectoryURL.appendingPathComponent("GitHub").path
+    }
+
+    private func uniqueNormalizedPaths(_ candidates: [String]) -> [String] {
+        var unique: [String] = []
+        var seen = Set<String>()
+        for candidate in candidates {
+            let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                continue
+            }
+            let normalized = normalizedPath(trimmed)
+            if seen.insert(normalized).inserted {
+                unique.append(normalized)
+            }
+        }
+        return unique
+    }
+
+    private func resolveInitialRepoPath() -> String {
+        if Self.forceCreateImportLaunch() {
+            return ""
+        }
+
+        let fm = FileManager.default
+        let githubRoot = preferredGitHubRoot()
+        var candidates: [String] = []
+
+        if !repoPath.isEmpty {
+            candidates.append(repoPath)
+        }
+        if let saved = UserDefaults.standard.string(forKey: lastRepoPathDefaultsKey) {
+            candidates.append(saved)
+        }
+        if let envPath = ProcessInfo.processInfo.environment["TAHERA_REPO_PATH"] {
+            candidates.append(envPath)
+        }
+
+        candidates.append(contentsOf: [
+            "\(githubRoot)/Tahera 4.0",
+            "\(githubRoot)/Tahera-4.0",
+            "\(githubRoot)/Tahera-343B-4.0",
+            "\(githubRoot)/Tahera-343B-3.0+",
+            "\(githubRoot)/Tahera 3.0",
+            "\(githubRoot)/Tahera-343B-3.0",
+            "\(githubRoot)/Tahera 343B"
+        ])
+
+        if isDirectory(githubRoot),
+           let entries = try? fm.contentsOfDirectory(atPath: githubRoot) {
+            for name in entries where !name.hasPrefix(".") {
+                let candidate = URL(fileURLWithPath: githubRoot).appendingPathComponent(name).path
+                if isDirectory(candidate) {
+                    candidates.append(candidate)
+                }
+            }
+        }
+
+        let unique = uniqueNormalizedPaths(candidates)
+        if let best = unique.first(where: { repoLooksLikeTahera($0) }) {
+            return best
+        }
+        if let fallback = unique.first(where: { isDirectory($0) }) {
+            return fallback
+        }
+        return githubRoot
+    }
+
+    private func projectAlternativeRelativePaths(for project: ProsProject) -> [String] {
+        switch project.relativePath {
+        case "Pros projects/Jerkbot_Image_Test":
+            return ["Pros projects/Image Selector"]
+        case "Pros projects/Image Selector":
+            return ["Pros projects/Jerkbot_Image_Test"]
+        case "Pros projects/Port_Health_PROS":
+            return ["Pros projects/Port_Diagnostics_PROS"]
+        case "Pros projects/Port_Diagnostics_PROS":
+            return ["Pros projects/Port_Health_PROS"]
+        default:
+            return []
+        }
+    }
+
+    private func updateProjectRelativePath(_ relativePath: String, for project: ProsProject) {
+        guard let index = projects.firstIndex(where: { $0.id == project.id }) else {
+            return
+        }
+        projects[index].relativePath = relativePath
+    }
+
+    private func normalizeProjectPathsForCurrentRepo() {
+        for project in projects {
+            let primary = projectPath(project)
+            if isProsProjectDirectory(primary) {
+                continue
+            }
+            for candidate in projectAlternativeRelativePaths(for: project) {
+                let absolute = URL(fileURLWithPath: repoPath).appendingPathComponent(candidate).path
+                if isProsProjectDirectory(absolute) {
+                    updateProjectRelativePath(candidate, for: project)
+                    appendLog("Adjusted \(project.name) path to \(candidate)")
+                    break
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func autoRepairRepoPathIfNeeded() -> Bool {
+        if repoLooksLikeTahera(repoPath) {
+            return true
+        }
+        let resolved = resolveInitialRepoPath()
+        guard resolved != repoPath else {
+            return repoLooksLikeTahera(repoPath)
+        }
+        repoPath = resolved
+        normalizeProjectPathsForCurrentRepo()
+        appendLog("Auto-corrected workspace path to: \(resolved)")
+        return repoLooksLikeTahera(repoPath)
+    }
+
+    private func beginBusy() {
+        busyQueue.async {
+            self.busyCount += 1
+            let busy = self.busyCount > 0
+            DispatchQueue.main.async {
+                self.isBusy = busy
+            }
+        }
+    }
+
+    private func endBusy() {
+        busyQueue.async {
+            self.busyCount = max(0, self.busyCount - 1)
+            let busy = self.busyCount > 0
+            DispatchQueue.main.async {
+                self.isBusy = busy
+            }
+        }
+    }
+
+    private func runCommand(
+        _ cmd: [String],
+        cwd: String? = nil,
+        label: String,
+        timeoutSeconds: TimeInterval = 240,
+        nonInteractive: Bool = false,
+        extraEnv: [String: String] = [:],
+        completion: ((Int32) -> Void)? = nil
+    ) {
+        beginBusy()
+        appendLog("$ \(label)")
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            defer {
+                self.endBusy()
+            }
+
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: cmd.first ?? "")
+            process.arguments = Array(cmd.dropFirst())
+            var env = ProcessInfo.processInfo.environment
+            if nonInteractive {
+                // Fail fast instead of waiting for interactive credentials/prompts.
+                env["GIT_TERMINAL_PROMPT"] = "0"
+                env["GCM_INTERACTIVE"] = "Never"
+                env["GH_PROMPT_DISABLED"] = "1"
+                env["CI"] = "1"
+            }
+            for (key, value) in extraEnv {
+                env[key] = value
+            }
+            process.environment = env
+            if let cwd {
+                process.currentDirectoryURL = URL(fileURLWithPath: cwd)
+            }
+
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = pipe
+            let inputPipe = Pipe()
+            process.standardInput = inputPipe
+            inputPipe.fileHandleForWriting.closeFile()
+
+            do {
+                try process.run()
+            } catch {
+                self.appendLog("Failed: \(error.localizedDescription)")
+                completion?(-1)
+                return
+            }
+
+            let handle = pipe.fileHandleForReading
+            handle.readabilityHandler = { fh in
+                let data = fh.availableData
+                guard !data.isEmpty else { return }
+                if let text = String(data: data, encoding: .utf8) {
+                    self.appendLog(text.trimmingCharacters(in: .newlines))
+                }
+            }
+
+            let started = Date()
+            var didTimeout = false
+            while process.isRunning {
+                if Date().timeIntervalSince(started) > timeoutSeconds {
+                    didTimeout = true
+                    process.terminate()
+                    let killDeadline = Date().addingTimeInterval(2.0)
+                    while process.isRunning && Date() < killDeadline {
+                        Thread.sleep(forTimeInterval: 0.05)
+                    }
+                    if process.isRunning {
+                        process.terminate()
+                    }
+                    break
+                }
+                Thread.sleep(forTimeInterval: 0.15)
+            }
+            process.waitUntilExit()
+            handle.readabilityHandler = nil
+            if didTimeout {
+                self.appendLog("Failed: command timed out after \(Int(timeoutSeconds))s")
+            }
+            completion?(didTimeout ? -2 : process.terminationStatus)
+        }
+    }
+
+    private func runCommandCapture(
+        _ cmd: [String],
+        cwd: String? = nil,
+        label: String,
+        timeoutSeconds: TimeInterval = 240,
+        nonInteractive: Bool = false,
+        extraEnv: [String: String] = [:],
+        completion: @escaping (Int32, String) -> Void
+    ) {
+        beginBusy()
+        appendLog("$ \(label)")
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            defer {
+                self.endBusy()
+            }
+
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: cmd.first ?? "")
+            process.arguments = Array(cmd.dropFirst())
+            var env = ProcessInfo.processInfo.environment
+            if nonInteractive {
+                env["GIT_TERMINAL_PROMPT"] = "0"
+                env["GCM_INTERACTIVE"] = "Never"
+                env["GH_PROMPT_DISABLED"] = "1"
+                env["CI"] = "1"
+            }
+            for (key, value) in extraEnv {
+                env[key] = value
+            }
+            process.environment = env
+            if let cwd {
+                process.currentDirectoryURL = URL(fileURLWithPath: cwd)
+            }
+
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = pipe
+            let inputPipe = Pipe()
+            process.standardInput = inputPipe
+            inputPipe.fileHandleForWriting.closeFile()
+
+            let outputLock = NSLock()
+            var capturedOutput = ""
+
+            do {
+                try process.run()
+            } catch {
+                let text = "Failed: \(error.localizedDescription)"
+                self.appendLog(text)
+                completion(-1, text)
+                return
+            }
+
+            let handle = pipe.fileHandleForReading
+            handle.readabilityHandler = { fh in
+                let data = fh.availableData
+                guard !data.isEmpty else { return }
+                guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return }
+                outputLock.lock()
+                capturedOutput.append(text)
+                outputLock.unlock()
+                self.appendLog(text.trimmingCharacters(in: .newlines))
+            }
+
+            let started = Date()
+            var didTimeout = false
+            while process.isRunning {
+                if Date().timeIntervalSince(started) > timeoutSeconds {
+                    didTimeout = true
+                    process.terminate()
+                    let killDeadline = Date().addingTimeInterval(2.0)
+                    while process.isRunning && Date() < killDeadline {
+                        Thread.sleep(forTimeInterval: 0.05)
+                    }
+                    if process.isRunning {
+                        process.terminate()
+                    }
+                    break
+                }
+                Thread.sleep(forTimeInterval: 0.15)
+            }
+
+            process.waitUntilExit()
+            handle.readabilityHandler = nil
+            if didTimeout {
+                self.appendLog("Failed: command timed out after \(Int(timeoutSeconds))s")
+            }
+
+            outputLock.lock()
+            let output = capturedOutput
+            outputLock.unlock()
+            completion(didTimeout ? -2 : process.terminationStatus, output)
+        }
+    }
+
+    private func projectPath(_ project: ProsProject) -> String {
+        URL(fileURLWithPath: repoPath).appendingPathComponent(project.relativePath).path
+    }
+
+    private func projectKey(_ project: ProsProject) -> String {
+        project.relativePath
+    }
+
+    private func setProjectOperationState(_ state: ProjectOperationState, for project: ProsProject) {
+        let key = projectKey(project)
+        DispatchQueue.main.async {
+            self.projectOperationState[key] = state
+        }
+    }
+
+    private func resolveProjectPath(for project: ProsProject, operation: ProjectOperation) -> String? {
+        if workspaceMode == .none {
+            _ = autoRepairRepoPathIfNeeded()
+        }
+
+        let primary = projectPath(project)
+        if isProsProjectDirectory(primary) {
+            return primary
+        }
+
+        for alternative in projectAlternativeRelativePaths(for: project) {
+            let candidate = URL(fileURLWithPath: repoPath).appendingPathComponent(alternative).path
+            if isProsProjectDirectory(candidate) {
+                updateProjectRelativePath(alternative, for: project)
+                appendLog("Adjusted \(project.name) path to \(alternative)")
+                return candidate
+            }
+        }
+
+        appendLog("Failed: PROS project not found for \(project.name): \(primary)")
+        setProjectOperationState(.failed(operation, -3), for: project)
+        return nil
+    }
+
+    private func resolveProjectPathForDisplay(_ project: ProsProject) -> String? {
+        let primary = projectPath(project)
+        if isProsProjectDirectory(primary) {
+            return primary
+        }
+        for alternative in projectAlternativeRelativePaths(for: project) {
+            let candidate = URL(fileURLWithPath: repoPath).appendingPathComponent(alternative).path
+            if isProsProjectDirectory(candidate) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    public func extractProsScreenPreview(
+        for project: ProsProject,
+        completion: @escaping ([String], String) -> Void
+    ) {
+        guard let projectRoot = resolveProjectPathForDisplay(project) else {
+            DispatchQueue.main.async {
+                completion([], "Project path not found for \(project.name).")
+            }
+            return
+        }
+
+        let srcPath = URL(fileURLWithPath: projectRoot).appendingPathComponent("src").path
+        guard FileManager.default.fileExists(atPath: srcPath) else {
+            DispatchQueue.main.async {
+                completion([], "Missing src folder for \(project.name).")
+            }
+            return
+        }
+
+        let python = prosPythonExecutablePath() ?? "/usr/bin/python3"
+        guard let extractorScriptPath = prosScreenExtractorScriptPath() else {
+            DispatchQueue.main.async {
+                completion([], "Missing screen parser script in app resources.")
+            }
+            return
+        }
+
+        runCommandCapture(
+            [python, extractorScriptPath, "--project-root", projectRoot, "--limit", "12"],
+            cwd: repoPath,
+            label: "Extract LCD preview (\(project.name))",
+            timeoutSeconds: 20
+        ) { status, output in
+            let data = output.data(using: .utf8) ?? Data()
+            var lines: [String] = []
+            var sourceFileCount = 0
+            var totalLinesFound = 0
+            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let parsed = json["lines"] as? [String] {
+                lines = parsed
+                sourceFileCount = json["sourceFileCount"] as? Int ?? 0
+                totalLinesFound = json["totalLinesFound"] as? Int ?? lines.count
+            }
+
+            DispatchQueue.main.async {
+                if status == 0 && !lines.isEmpty {
+                    completion(
+                        lines,
+                        "Loaded \(min(lines.count, totalLinesFound)) of \(totalLinesFound) lines from \(sourceFileCount) source files."
+                    )
+                } else if !lines.isEmpty {
+                    completion(lines, "Loaded partial preview from \(project.name).")
+                } else {
+                    completion([], "Could not parse LCD preview for \(project.name).")
+                }
+            }
+        }
+    }
+
+    private func validateCompetitionAutonomous(
+        for project: ProsProject,
+        projectPath: String,
+        operation: ProjectOperation
+    ) -> Bool {
+        let mainPath = URL(fileURLWithPath: projectPath).appendingPathComponent("src/main.cpp").path
+        guard FileManager.default.fileExists(atPath: mainPath) else {
+            appendLog("Failed: missing src/main.cpp for \(project.name)")
+            setProjectOperationState(.failed(operation, -6), for: project)
+            return false
+        }
+        guard let source = try? String(contentsOfFile: mainPath, encoding: .utf8) else {
+            appendLog("Failed: could not read autonomous source for \(project.name)")
+            setProjectOperationState(.failed(operation, -6), for: project)
+            return false
+        }
+        guard source.contains("void autonomous(") else {
+            appendLog("Failed: \(project.name) is missing void autonomous(), required for competition legality.")
+            setProjectOperationState(.failed(operation, -6), for: project)
+            return false
+        }
+        guard source.contains("void opcontrol(") else {
+            appendLog("Failed: \(project.name) is missing void opcontrol(), required for competition legality.")
+            setProjectOperationState(.failed(operation, -6), for: project)
+            return false
+        }
+        if project.relativePath.contains("Auton_Planner_PROS") && !source.contains("kCompetitionAutonMaxMs") {
+            appendLog("Failed: \(project.name) is missing the 15s autonomous competition guard.")
+            setProjectOperationState(.failed(operation, -6), for: project)
+            return false
+        }
+        return true
+    }
+
+    private func outputIndicatesPortFailure(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("no v5 ports were found")
+            || lower.contains("no port provided or located")
+            || lower.contains("specify --target if needed")
+            || lower.contains("port not found")
+            || lower.contains("could not open port")
+            || lower.contains("unable to open port")
+            || lower.contains("port is unavailable")
+            || lower.contains("failed to connect")
+            || lower.contains("resource busy")
+            || lower.contains("access is denied")
+            || lower.contains("permission denied")
+            || lower.contains("operation not permitted")
+            || lower.contains("input/output error")
+            || lower.contains("device not configured")
+            || lower.contains("serialexception")
+            || (lower.contains("invalid value for '[path]'") && lower.contains("/dev/"))
+            || (lower.contains("no such file or directory") && lower.contains("/dev/"))
+    }
+
+    private func statusLikelyPortFailure(status: Int32, output: String) -> Bool {
+        guard status == 5 || status == 2 || status == 1 else {
+            return false
+        }
+        let lower = output.lowercased()
+        let mentionsSerialTarget =
+            lower.contains("/dev/")
+            || lower.contains("serial")
+            || lower.contains("usbmodem")
+            || lower.contains("usbserial")
+            || lower.contains(" port ")
+        let mentionsFailure =
+            lower.contains("failed")
+            || lower.contains("error")
+            || lower.contains("not found")
+            || lower.contains("could not")
+            || lower.contains("unable")
+            || lower.contains("denied")
+            || lower.contains("busy")
+        return mentionsSerialTarget && mentionsFailure
+    }
+
+    private func outputIndicatesMissingBuildArtifact(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return (lower.contains("no such file or directory")
+                && (lower.contains("hot.package")
+                    || lower.contains("cold.package")
+                    || lower.contains("/bin/")))
+            || lower.contains("no output files were found")
+            || lower.contains("project has not been built")
+            || lower.contains("build the project first")
+            || lower.contains("could not find binary")
+    }
+
+    private func outputIndicatesMissingArmToolchain(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("arm-none-eabi-g++: command not found")
+            || lower.contains("arm-none-eabi-gcc: command not found")
+            || lower.contains("arm-none-eabi-ld: command not found")
+            || (lower.contains("no such file or directory") && lower.contains("arm-none-eabi-g++"))
+            || (lower.contains("no such file or directory") && lower.contains("arm-none-eabi-gcc"))
+    }
+
+    private func outputIndicatesIncompatibleArmToolchain(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("undefined reference to `std::__throw_bad_array_new_length()'")
+            || lower.contains("undefined reference to `std::__cxx11::basic_string")
+            || lower.contains("cannot find -lstdc++")
+            || (lower.contains("undefined reference") && lower.contains("arm-none-eabi"))
+    }
+
+    private func armToolchainHint() -> String {
+        let localCandidates = discoveredLocalArmToolchainBins().map { "\($0)/arm-none-eabi-g++" }
+        let home = homeDirectoryURL
+        let standardCandidates: [String]
+        #if os(Windows)
+        standardCandidates = [
+            home.appendingPathComponent("AppData/Local/Programs/PROS/toolchain/bin/arm-none-eabi-g++").path,
+            "C:\\Program Files\\PROS\\toolchain\\bin\\arm-none-eabi-g++",
+            "C:\\Program Files (x86)\\PROS\\toolchain\\bin\\arm-none-eabi-g++"
+        ]
+        #elseif os(Linux)
+        standardCandidates = [
+            "/usr/local/bin/arm-none-eabi-g++",
+            "/usr/bin/arm-none-eabi-g++",
+            home.appendingPathComponent(".pros/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-g++").path,
+            home.appendingPathComponent(".pros/toolchain/arm-none-eabi/bin/arm-none-eabi-g++").path,
+            home.appendingPathComponent(".pros/toolchains/gcc-arm-none-eabi/bin/arm-none-eabi-g++").path,
+            home.appendingPathComponent(".pros/toolchains/arm-none-eabi/bin/arm-none-eabi-g++").path
+        ]
+        #else
+        standardCandidates = [
+            "/opt/homebrew/bin/arm-none-eabi-g++",
+            "/usr/local/bin/arm-none-eabi-g++",
+            home.appendingPathComponent(".pros/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-g++").path,
+            home.appendingPathComponent(".pros/toolchain/arm-none-eabi/bin/arm-none-eabi-g++").path
+        ]
+        #endif
+        if let compiler = resolveExecutable("arm-none-eabi-g++", preferredPaths: localCandidates + standardCandidates) {
+            return "Detected compiler at \(compiler). Retry build after restarting Goodebot so the updated PATH is applied."
+        }
+        return "Install PROS ARM toolchain (e.g. `pros c install gcc-arm-none-eabi`) or reinstall PROS, then retry."
+    }
+
+    private func armToolchainCompatibilityHint() -> String {
+        "Detected an incompatible ARM toolchain in PATH. Install/use the PROS ARM toolchain (GCC Arm 13+) and ensure it appears before Homebrew's old toolchain, then retry."
+    }
+
+    private func hasUploadArtifact(projectPath: String) -> Bool {
+        compiledUploadArtifactPath(projectPath: projectPath) != nil
+    }
+
+    private func compiledUploadArtifactPath(projectPath: String) -> String? {
+        let candidates = [
+            "bin/hot.package.bin",
+            "bin/monolith.bin"
+        ]
+        for relative in candidates {
+            let full = URL(fileURLWithPath: projectPath).appendingPathComponent(relative).path
+            if FileManager.default.fileExists(atPath: full) {
+                return full
+            }
+        }
+        return nil
+    }
+
+    private func releasesRootURL() -> URL {
+        URL(fileURLWithPath: repoPath)
+            .appendingPathComponent("Pros projects/Goodebot Output/Releases")
+    }
+
+    private func releaseProjectFolderName(for project: ProsProject) -> String {
+        let raw = project.name.isEmpty ? project.relativePath : project.name
+        return raw
+            .replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "_", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "_"))
+    }
+
+    private func releaseProjectRootURL(for project: ProsProject) -> URL {
+        releasesRootURL().appendingPathComponent(releaseProjectFolderName(for: project))
+    }
+
+    private func currentBuildBinaryURL(for project: ProsProject, flavor: GoodebotBuildFlavor) -> URL {
+        releaseProjectRootURL(for: project).appendingPathComponent("current_\(flavor.filePrefix).bin")
+    }
+
+    private func currentBuildInfoURL(for project: ProsProject, flavor: GoodebotBuildFlavor) -> URL {
+        releaseProjectRootURL(for: project).appendingPathComponent("current_\(flavor.filePrefix).txt")
+    }
+
+    private func buildArchiveDirectoryURL(for project: ProsProject, flavor: GoodebotBuildFlavor) -> URL {
+        let folderName = flavor == .release ? "log" : "developer_log"
+        return releaseProjectRootURL(for: project).appendingPathComponent(folderName)
+    }
+
+    private func releaseTimestamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyyMMdd_HHmmss"
+        return formatter.string(from: Date())
+    }
+
+    private func ensureReleaseFolders(for project: ProsProject) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: releaseProjectRootURL(for: project), withIntermediateDirectories: true)
+        try fm.createDirectory(at: buildArchiveDirectoryURL(for: project, flavor: .release), withIntermediateDirectories: true)
+        try fm.createDirectory(at: buildArchiveDirectoryURL(for: project, flavor: .developer), withIntermediateDirectories: true)
+    }
+
+    private func publishCompiledBuild(for project: ProsProject, projectPath: String, flavor: GoodebotBuildFlavor) {
+        guard let artifact = compiledUploadArtifactPath(projectPath: projectPath) else {
+            appendLog("\(flavor.rawValue) build publish skipped for \(project.name): no build artifact found.")
+            return
+        }
+
+        do {
+            try ensureReleaseFolders(for: project)
+            let currentBinary = currentBuildBinaryURL(for: project, flavor: flavor)
+            let currentInfo = currentBuildInfoURL(for: project, flavor: flavor)
+            let fm = FileManager.default
+
+            if fm.fileExists(atPath: currentBinary.path) {
+                try fm.removeItem(at: currentBinary)
+            }
+            try fm.copyItem(atPath: artifact, toPath: currentBinary.path)
+
+            let info = [
+                "project=\(project.name)",
+                "flavor=\(flavor.rawValue)",
+                "source=\(artifact)",
+                "published=\(ISO8601DateFormatter().string(from: Date()))"
+            ].joined(separator: "\n") + "\n"
+            try info.write(to: currentInfo, atomically: true, encoding: .utf8)
+            appendLog("\(flavor.rawValue) build published: \(currentBinary.path)")
+        } catch {
+            appendLog("\(flavor.rawValue) publish failed for \(project.name): \(error.localizedDescription)")
+        }
+    }
+
+    public func currentReleaseDescription(for project: ProsProject) -> String {
+        currentBuildDescription(for: project, flavor: .release)
+    }
+
+    public func currentDeveloperDescription(for project: ProsProject) -> String {
+        currentBuildDescription(for: project, flavor: .developer)
+    }
+
+    public func currentBuildDescription(for project: ProsProject, flavor: GoodebotBuildFlavor) -> String {
+        let bin = currentBuildBinaryURL(for: project, flavor: flavor)
+        let info = currentBuildInfoURL(for: project, flavor: flavor)
+        guard FileManager.default.fileExists(atPath: bin.path) else {
+            return "Current \(flavor.filePrefix) build: none"
+        }
+        if let text = try? String(contentsOf: info, encoding: .utf8) {
+            let lines = text.split(separator: "\n").map(String.init)
+            if let published = lines.first(where: { $0.hasPrefix("published=") }) {
+                return "Current \(flavor.filePrefix) build: \(published.replacingOccurrences(of: "published=", with: ""))"
+            }
+        }
+        return "Current \(flavor.filePrefix) build: available"
+    }
+
+    public func releaseLogCount(for project: ProsProject) -> Int {
+        let root = buildArchiveDirectoryURL(for: project, flavor: .release)
+        let entries = (try? FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        )) ?? []
+        return entries.filter { $0.pathExtension.lowercased() == "bin" }.count
+    }
+
+    public func releaseLogDirectoryPath(for project: ProsProject) -> String {
+        buildArchiveDirectoryURL(for: project, flavor: .release).path
+    }
+
+    public func buildArchiveDirectoryPath(for project: ProsProject, flavor: GoodebotBuildFlavor) -> String {
+        buildArchiveDirectoryURL(for: project, flavor: flavor).path
+    }
+
+    public func buildArchiveEntries(for project: ProsProject, flavor: GoodebotBuildFlavor) -> [GoodebotBuildArchiveEntry] {
+        let root = buildArchiveDirectoryURL(for: project, flavor: flavor)
+        let fm = FileManager.default
+        let entries = (try? fm.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        )) ?? []
+
+        return entries
+            .filter { $0.pathExtension.lowercased() == "bin" }
+            .sorted {
+                let lhs = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                let rhs = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                return lhs > rhs
+            }
+            .map {
+                let modified = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                return GoodebotBuildArchiveEntry(
+                    id: $0.path,
+                    fileName: $0.lastPathComponent,
+                    path: $0.path,
+                    modifiedText: buildArchiveDateString(modified)
+                )
+            }
+    }
+
+    public func archiveCurrentReleaseBuild(for project: ProsProject) {
+        archiveCurrentBuild(for: project, flavor: .release)
+    }
+
+    public func archiveCurrentDeveloperBuild(for project: ProsProject) {
+        archiveCurrentBuild(for: project, flavor: .developer)
+    }
+
+    public func archiveCurrentBuild(for project: ProsProject, flavor: GoodebotBuildFlavor) {
+        do {
+            try ensureReleaseFolders(for: project)
+            let currentBinary = currentBuildBinaryURL(for: project, flavor: flavor)
+            let currentInfo = currentBuildInfoURL(for: project, flavor: flavor)
+            let fm = FileManager.default
+
+            guard fm.fileExists(atPath: currentBinary.path) else {
+                appendLog("Archive skipped for \(project.name): no current \(flavor.filePrefix) build.")
+                return
+            }
+
+            let stamp = releaseTimestamp()
+            let archiveBinary = buildArchiveDirectoryURL(for: project, flavor: flavor).appendingPathComponent("\(flavor.filePrefix)_\(stamp).bin")
+            try fm.moveItem(at: currentBinary, to: archiveBinary)
+
+            if fm.fileExists(atPath: currentInfo.path) {
+                let archiveInfo = buildArchiveDirectoryURL(for: project, flavor: flavor).appendingPathComponent("\(flavor.filePrefix)_\(stamp).txt")
+                try? fm.moveItem(at: currentInfo, to: archiveInfo)
+            }
+
+            appendLog("Archived \(flavor.filePrefix) build for \(project.name): \(archiveBinary.lastPathComponent)")
+        } catch {
+            appendLog("Archive failed for \(project.name) (\(flavor.filePrefix)): \(error.localizedDescription)")
+        }
+    }
+
+    private func buildArchiveDateString(_ date: Date) -> String {
+        guard date != .distantPast else {
+            return "Unknown date"
+        }
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    @discardableResult
+    private func patchUnsupportedLinkerFlagsIfNeeded(projectPath: String) -> Bool {
+        let commonMkPath = URL(fileURLWithPath: projectPath).appendingPathComponent("common.mk").path
+        guard FileManager.default.fileExists(atPath: commonMkPath) else {
+            return false
+        }
+        guard let contents = try? String(contentsOfFile: commonMkPath, encoding: .utf8),
+              contents.contains("--no-warn-rwx-segments") else {
+            return false
+        }
+
+        var updated = contents
+            .replacingOccurrences(of: " --no-warn-rwx-segments", with: "")
+            .replacingOccurrences(of: "--no-warn-rwx-segments ", with: "")
+            .replacingOccurrences(of: "--no-warn-rwx-segments", with: "")
+
+        // Prevent empty linker args from wlprefix when repeated spaces are present.
+        let lines = updated.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        updated = lines.map { line in
+            guard line.hasPrefix("LNK_FLAGS=") else {
+                return line
+            }
+            return line.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        }.joined(separator: "\n")
+
+        if contents.hasSuffix("\n") && !updated.hasSuffix("\n") {
+            updated.append("\n")
+        }
+
+        guard updated != contents else {
+            return false
+        }
+
+        do {
+            try updated.write(toFile: commonMkPath, atomically: true, encoding: .utf8)
+            appendLog("Patched \(commonMkPath): removed unsupported linker flag --no-warn-rwx-segments.")
+            return true
+        } catch {
+            appendLog("Failed to patch unsupported linker flag in \(commonMkPath): \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    private func brainProgramIcon(for project: ProsProject) -> String {
+        let path = project.relativePath.lowercased()
+        if path.contains("port_health") || path.contains("port_diagnostics") {
+            return "power"
+        }
+        if path.contains("auton_planner") {
+            return "question"
+        }
+        if path.contains("auton_selector") {
+            return "pizza"
+        }
+        if path.contains("image") {
+            return "X"
+        }
+        if path.contains("basic_bonkers") {
+            return "clawbot"
+        }
+        if path.contains("tahera_project") {
+            return "robot"
+        }
+        return "pros"
+    }
+
+    private func preferredBrainPorts(maxCount: Int = 4) -> [String] {
+        refreshBrainStatus()
+        var explicitPorts: [String] = []
+        if brainDetected && !brainPort.isEmpty {
+            explicitPorts.append(brainPort)
+        }
+        for detected in detectedBrainPorts() where !explicitPorts.contains(detected) {
+            explicitPorts.append(detected)
+        }
+        return Array(explicitPorts.prefix(max(1, maxCount)))
+    }
+
+    private func prosPythonExecutablePath() -> String? {
+        let directCandidates: [String]
+        #if os(Windows)
+        let home = homeDirectoryURL
+        directCandidates = [
+            home.appendingPathComponent("AppData/Local/Programs/Python/Python313/python.exe").path,
+            home.appendingPathComponent("AppData/Local/Programs/Python/Python312/python.exe").path,
+            home.appendingPathComponent("AppData/Local/Programs/Python/Python311/python.exe").path,
+            "C:\\Python313\\python.exe",
+            "C:\\Python312\\python.exe",
+            "C:\\Python311\\python.exe"
+        ]
+        if let direct = resolveExecutable("python", preferredPaths: directCandidates)
+            ?? resolveExecutable("python3", preferredPaths: directCandidates) {
+            return direct
+        }
+        #elseif os(Linux)
+        directCandidates = [
+            "/usr/bin/python3",
+            "/usr/local/bin/python3",
+            "/bin/python3"
+        ]
+        if let direct = resolveExecutable("python3", preferredPaths: directCandidates) {
+            return direct
+        }
+        #else
+        directCandidates = [
+            "/Library/Developer/CommandLineTools/usr/bin/python3",
+            "/usr/bin/python3",
+            "/opt/homebrew/bin/python3",
+            "/usr/local/bin/python3"
+        ]
+        if let direct = resolveExecutable("python3", preferredPaths: directCandidates) {
+            return direct
+        }
+        #endif
+
+        guard let prosPath = prosExecutablePath(),
+              let shebang = try? String(contentsOfFile: prosPath, encoding: .utf8).components(separatedBy: .newlines).first,
+              shebang.hasPrefix("#!")
+        else {
+            return nil
+        }
+
+        let interpreter = String(shebang.dropFirst(2)).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !interpreter.isEmpty && isExecutablePath(interpreter) {
+            return interpreter
+        }
+        return nil
+    }
+
+    private func prosScreenExtractorScriptPath() -> String? {
+        let bundled = [
+            Bundle.main.url(forResource: "extract_pros_screen", withExtension: "py"),
+            Bundle.main.resourceURL?.appendingPathComponent("extract_pros_screen.py"),
+            Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/extract_pros_screen.py")
+        ].compactMap { $0 }
+
+        for url in bundled where FileManager.default.fileExists(atPath: url.path) {
+            return url.path
+        }
+
+        let fallback = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Sources/GoodebotMacUI/Resources/extract_pros_screen.py")
+            .path
+        if FileManager.default.fileExists(atPath: fallback) {
+            return fallback
+        }
+        return nil
+    }
+
+    private func experimentalCustomIconConfig(
+        for project: ProsProject,
+        projectPath: String
+    ) -> (localPath: String, remoteName: String)? {
+        let lower = projectPath.lowercased()
+        if lower.contains("tahera_project") {
+            return nil
+        }
+
+        func firstExisting(_ candidates: [String]) -> String? {
+            for candidate in candidates {
+                if FileManager.default.fileExists(atPath: candidate) {
+                    return candidate
+                }
+            }
+            return nil
+        }
+
+        if lower.contains("auton_planner") {
+            let local = firstExisting([
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_Auton.bmp").path,
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_A.bmp").path
+            ])
+            if let local {
+                return (local, "AP_ICON.bmp")
+            }
+        }
+
+        if lower.contains("image selector") || lower.contains("image_selector") || lower.contains("/image/") {
+            let local = firstExisting([
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_Image.bmp").path,
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_I.bmp").path
+            ])
+            if let local {
+                return (local, "IMG_ICON.bmp")
+            }
+        }
+
+        if lower.contains("basic_bonkers") {
+            let local = firstExisting([
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_Basic.bmp").path,
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_B.bmp").path
+            ])
+            if let local {
+                return (local, "BASIC_IC.bmp")
+            }
+        }
+
+        if lower.contains("port_health") || lower.contains("port_diagnostics") {
+            let local = firstExisting([
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_Port.bmp").path,
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_P.bmp").path
+            ])
+            if let local {
+                return (local, "PORT_ICON.bmp")
+            }
+        }
+
+        if lower.contains("auton_selector") {
+            let local = firstExisting([
+                URL(fileURLWithPath: projectPath).appendingPathComponent("Images/Program_Icon_Auton.bmp").path
+            ])
+            if let local {
+                return (local, "AS_ICON.bmp")
+            }
+        }
+
+        appendLog("Custom icon patch: no icon asset mapped for \(project.name).")
+        return nil
+    }
+
+    private func applyExperimentalCustomBrainIcon(
+        for project: ProsProject,
+        projectPath: String,
+        completion: @escaping () -> Void
+    ) {
+        guard let config = experimentalCustomIconConfig(for: project, projectPath: projectPath) else {
+            completion()
+            return
+        }
+        guard let pythonPath = prosPythonExecutablePath() else {
+            appendLog("Custom icon patch skipped for \(project.name): python3 not found.")
+            completion()
+            return
+        }
+
+        let ports = preferredBrainPorts()
+        guard !ports.isEmpty else {
+            appendLog("Custom icon patch skipped for \(project.name): no Brain port detected.")
+            completion()
+            return
+        }
+
+        let script = """
+import argparse
+import configparser
+import io
+import os
+import sys
+
+from pros.serial.ports import DirectPort
+from pros.serial.devices.vex import V5Device
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", required=True)
+    parser.add_argument("--icon-local", required=True)
+    parser.add_argument("--icon-remote", required=True)
+    parser.add_argument("--slot", required=True, type=int)
+    args = parser.parse_args()
+
+    if not os.path.exists(args.icon_local):
+        raise FileNotFoundError(args.icon_local)
+
+    remote_icon = args.icon_remote[:24]
+    slot_name = f"slot_{args.slot}.ini"
+
+    serial = DirectPort(args.port)
+    device = V5Device(serial)
+
+    with open(args.icon_local, "rb") as icon_file:
+        device.write_file(icon_file, remote_icon, vid="user", type="bmp", compress=False)
+
+    ini = device.read_ini(slot_name)
+    if ini is None:
+        ini = configparser.ConfigParser()
+    if "project" not in ini:
+        ini["project"] = {}
+    if "program" not in ini:
+        ini["program"] = {}
+
+    ini["program"]["icon"] = remote_icon
+
+    ini_buf = io.StringIO()
+    ini.write(ini_buf)
+    ini_bytes = ini_buf.getvalue().encode("ascii", errors="ignore")
+    device.write_file(io.BytesIO(ini_bytes), slot_name, vid="user", type="ini", compress=False)
+    print(f"patched icon {remote_icon} on slot {args.slot}")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"custom icon patch failed: {exc}")
+        sys.exit(1)
+"""
+
+        func tryPort(_ index: Int) {
+            if index >= ports.count {
+                appendLog("Custom icon patch failed for \(project.name) on all detected ports.")
+                completion()
+                return
+            }
+
+            let port = ports[index]
+            let command = [
+                pythonPath,
+                "-c", script,
+                "--port", port,
+                "--icon-local", config.localPath,
+                "--icon-remote", config.remoteName,
+                "--slot", String(project.slot)
+            ]
+
+            runCommandCapture(
+                command,
+                cwd: repoPath,
+                label: "Custom icon patch (\(project.name)) on \(port)",
+                timeoutSeconds: 90
+            ) { status, _ in
+                if status == 0 {
+                    self.appendLog("Custom icon patch applied for \(project.name) (\(config.remoteName)).")
+                    completion()
+                    return
+                }
+                self.appendLog("Custom icon patch retry for \(project.name) on next detected port...")
+                tryPort(index + 1)
+            }
+        }
+
+        tryPort(0)
+    }
+
+    private func uploadCommandAttempts(
+        project: ProsProject,
+        projectPath: String,
+        operation: ProjectOperation
+    ) -> [[String]]? {
+        guard let prosPath = prosExecutablePath() else {
+            appendLog("Failed: PROS CLI not found. Install PROS and ensure it is in PATH.")
+            setProjectOperationState(.failed(operation, -4), for: project)
+            return nil
+        }
+
+        refreshBrainStatus()
+        let icon = brainProgramIcon(for: project)
+        let commonFlags = [
+            "--target", "v5",
+            "--slot", String(project.slot),
+            "--icon", icon
+        ]
+
+        let positionalBase = [
+            prosPath, "upload",
+            projectPath
+        ] + commonFlags
+        let projectFlagBase = [
+            prosPath, "upload",
+            "--project", projectPath
+        ] + commonFlags
+
+        let cwdBase = [
+            prosPath, "upload",
+        ] + commonFlags
+
+        var attempts: [[String]] = []
+        for port in preferredBrainPorts() {
+            attempts.append([prosPath, "upload", projectPath, port] + commonFlags)
+            attempts.append([prosPath, "upload", "--project", projectPath, port] + commonFlags)
+        }
+        attempts.append(positionalBase)
+        attempts.append(projectFlagBase)
+        attempts.append(cwdBase)
+
+        var unique: [[String]] = []
+        var seen = Set<String>()
+        for command in attempts {
+            let key = command.joined(separator: "\u{1F}")
+            if seen.insert(key).inserted {
+                unique.append(command)
+            }
+        }
+        return unique
+    }
+
+    private func runUploadWithRetry(
+        project: ProsProject,
+        projectPath: String,
+        operation: ProjectOperation,
+        allowBuildRecovery: Bool = true,
+        completion: @escaping (Int32) -> Void
+    ) {
+        guard let attempts = uploadCommandAttempts(project: project, projectPath: projectPath, operation: operation),
+              !attempts.isEmpty else {
+            return
+        }
+
+        var sawPortFailure = false
+        var sawMissingBuildArtifact = false
+        let prosEnv = prosExecutionEnvironment()
+
+        func runAttempt(_ index: Int) {
+            let command = attempts[index]
+            let attemptLabel = "pros upload --slot \(project.slot) (\(project.name)) [attempt \(index + 1)/\(attempts.count)]"
+            runCommandCapture(
+                command,
+                cwd: projectPath,
+                label: attemptLabel,
+                timeoutSeconds: uploadTimeoutSeconds,
+                extraEnv: prosEnv
+            ) { status, output in
+                sawPortFailure = sawPortFailure || self.outputIndicatesPortFailure(output)
+                sawMissingBuildArtifact = sawMissingBuildArtifact || self.outputIndicatesMissingBuildArtifact(output)
+
+                if status == 0 {
+                    self.applyExperimentalCustomBrainIcon(for: project, projectPath: projectPath) {
+                        completion(0)
+                    }
+                    return
+                }
+                if index + 1 < attempts.count {
+                    self.appendLog("Retrying upload for \(project.name)...")
+                    runAttempt(index + 1)
+                    return
+                }
+                if sawPortFailure || self.statusLikelyPortFailure(status: status, output: output) {
+                    self.appendLog("Failed: V5 Brain not detected. Connect the Brain by USB, power it on, then retry.")
+                    completion(-5)
+                    return
+                }
+                let shouldAttemptBuildRecovery =
+                    allowBuildRecovery
+                    && !sawPortFailure
+                    && (sawMissingBuildArtifact || status == 1)
+                if shouldAttemptBuildRecovery {
+                    if sawMissingBuildArtifact {
+                        self.appendLog("Upload failed because the compiled binary is missing. Running a build and retrying upload once.")
+                    } else {
+                        self.appendLog("Upload failed with code 1. Running a clean rebuild and retrying upload once.")
+                    }
+                    self.runBuildWithRecovery(project: project, projectPath: projectPath, operation: operation) { buildStatus in
+                        guard buildStatus == 0 else {
+                            completion(buildStatus)
+                            return
+                        }
+                        self.runUploadWithRetry(
+                            project: project,
+                            projectPath: projectPath,
+                            operation: operation,
+                            allowBuildRecovery: false,
+                            completion: completion
+                        )
+                    }
+                    return
+                }
+                completion(status)
+            }
+        }
+
+        runAttempt(0)
+    }
+
+    private func prosCommand(
+        _ args: [String],
+        for project: ProsProject,
+        operation: ProjectOperation
+    ) -> [String]? {
+        guard let prosPath = prosExecutablePath() else {
+            appendLog("Failed: PROS CLI not found. Install PROS and ensure it is in PATH.")
+            setProjectOperationState(.failed(operation, -4), for: project)
+            return nil
+        }
+        return [prosPath] + args
+    }
+
+    private func runBuildWithRecovery(
+        project: ProsProject,
+        projectPath: String,
+        operation: ProjectOperation,
+        buildFlavor: GoodebotBuildFlavor = .developer,
+        allowCleanRecovery: Bool = true,
+        completion: @escaping (Int32) -> Void
+    ) {
+        _ = repairProsProjectScaffoldIfNeeded(project: project, projectPath: projectPath)
+        _ = patchUnsupportedLinkerFlagsIfNeeded(projectPath: projectPath)
+
+        guard let prosPath = prosExecutablePath() else {
+            appendLog("Failed: PROS CLI not found. Install PROS and ensure it is in PATH.")
+            setProjectOperationState(.failed(operation, -4), for: project)
+            completion(-4)
+            return
+        }
+
+        let buildAttempts: [([String], String, String)] = [
+            ([prosPath, "make", "--project", projectPath], repoPath, "pros make --project \(projectPath)"),
+            ([prosPath, "make", "--project", projectPath, "all"], repoPath, "pros make --project \(projectPath) all"),
+            ([prosPath, "make"], projectPath, "pros make (cwd project)"),
+            ([prosPath, "make", "all"], projectPath, "pros make all (cwd project)")
+        ]
+        let prosEnv = prosExecutionEnvironment()
+
+        func runBuildAttempt(_ index: Int, completion: @escaping (Int32) -> Void) {
+            guard index < buildAttempts.count else {
+                completion(1)
+                return
+            }
+
+            let (command, cwd, label) = buildAttempts[index]
+            runCommandCapture(
+                command,
+                cwd: cwd,
+                label: "\(label) (\(project.name)) [attempt \(index + 1)/\(buildAttempts.count)]",
+                timeoutSeconds: buildTimeoutSeconds,
+                extraEnv: prosEnv
+            ) { status, output in
+                if status == 0 {
+                    self.publishCompiledBuild(for: project, projectPath: projectPath, flavor: buildFlavor)
+                    completion(0)
+                    return
+                }
+
+                if self.outputIndicatesMissingArmToolchain(output) {
+                    self.appendLog("Failed: PROS ARM toolchain is missing (arm-none-eabi-g++ not found).")
+                    self.appendLog(self.armToolchainHint())
+                    completion(-7)
+                    return
+                }
+
+                if self.outputIndicatesIncompatibleArmToolchain(output) {
+                    self.appendLog("Failed: build is using an incompatible ARM toolchain.")
+                    self.appendLog(self.armToolchainCompatibilityHint())
+                    completion(-8)
+                    return
+                }
+
+                if index + 1 < buildAttempts.count {
+                    self.appendLog("Build retry for \(project.name): attempting fallback command...")
+                    runBuildAttempt(index + 1, completion: completion)
+                    return
+                }
+
+                if self.outputIndicatesPortFailure(output) {
+                    completion(-5)
+                    return
+                }
+
+                completion(status)
+            }
+        }
+
+        runBuildAttempt(0) { status in
+            if status == 0 {
+                completion(0)
+                return
+            }
+
+            if status == -7 || status == -8 {
+                completion(status)
+                return
+            }
+
+            guard allowCleanRecovery else {
+                completion(status)
+                return
+            }
+
+            self.appendLog("Build failed for \(project.name) (code \(status)). Running clean rebuild once.")
+            let cleanAttempts: [([String], String, String)] = [
+                ([prosPath, "make", "--project", projectPath, "clean"], self.repoPath, "pros make --project \(projectPath) clean"),
+                ([prosPath, "make", "clean"], projectPath, "pros make clean (cwd project)")
+            ]
+
+            func runClean(_ index: Int, completion: @escaping () -> Void) {
+                guard index < cleanAttempts.count else {
+                    completion()
+                    return
+                }
+
+                let (command, cwd, label) = cleanAttempts[index]
+                self.runCommandCapture(
+                    command,
+                    cwd: cwd,
+                    label: "\(label) (\(project.name)) [recovery]",
+                    timeoutSeconds: self.buildTimeoutSeconds,
+                    extraEnv: prosEnv
+                ) { _, _ in
+                    runClean(index + 1, completion: completion)
+                }
+            }
+
+            runClean(0) {
+                self.runBuildWithRecovery(
+                    project: project,
+                    projectPath: projectPath,
+                    operation: operation,
+                    buildFlavor: buildFlavor,
+                    allowCleanRecovery: false,
+                    completion: completion
+                )
+            }
+        }
+    }
+
+    public func operationState(for project: ProsProject) -> ProjectOperationState {
+        projectOperationState[projectKey(project)] ?? .idle
+    }
+
+    public func errorInfo(for operation: ProjectOperation, code: Int32) -> OperationErrorInfo {
+        switch code {
+        case -2:
+            return OperationErrorInfo(
+                title: "\(operation.rawValue) timed out",
+                message: "The \(operation.rawValue.lowercased()) command exceeded the time limit. Check the output log and retry."
+            )
+        case -4:
+            return OperationErrorInfo(
+                title: "PROS CLI not found",
+                message: "Goodebot could not locate the PROS CLI. Install PROS and ensure it is available in PATH."
+            )
+        case -5:
+            return OperationErrorInfo(
+                title: "Brain not detected",
+                message: "V5 Brain connection failed. Connect the Brain by USB, power it on, then retry."
+            )
+        case -7:
+            return OperationErrorInfo(
+                title: "ARM toolchain missing",
+                message: armToolchainHint()
+            )
+        case -8:
+            return OperationErrorInfo(
+                title: "ARM toolchain incompatible",
+                message: armToolchainCompatibilityHint()
+            )
+        default:
+            return OperationErrorInfo(
+                title: "\(operation.rawValue) failed",
+                message: "PROS exited with code \(code). Review the output log for details."
+            )
+        }
+    }
+
+    private func isProjectOperationRunning(for project: ProsProject) -> Bool {
+        if case .running = operationState(for: project) {
+            return true
+        }
+        return false
+    }
+
+    public var isBulkOperationRunning: Bool {
+        buildAllInProgress || uploadAllInProgress || buildUploadAllInProgress
+    }
+
+    public func build(project: ProsProject) {
+        build(project: project, as: .developer)
+    }
+
+    public func build(project: ProsProject, as flavor: GoodebotBuildFlavor) {
+        guard !isProjectOperationRunning(for: project) else {
+            appendLog("Skipping \(project.name): another operation is already running.")
+            return
+        }
+
+        setProjectOperationState(.running(.build), for: project)
+        guard let path = resolveProjectPath(for: project, operation: .build),
+              validateCompetitionAutonomous(for: project, projectPath: path, operation: .build) else {
+            return
+        }
+
+        appendLog("Starting \(flavor.rawValue.lowercased()) build for \(project.name).")
+        runBuildWithRecovery(project: project, projectPath: path, operation: .build, buildFlavor: flavor) { status in
+            if status == 0 {
+                self.setProjectOperationState(.success(.build), for: project)
+            } else {
+                self.setProjectOperationState(.failed(.build, status), for: project)
+            }
+        }
+    }
+
+    public func buildAllProjects() {
+        buildAllProjects(as: .developer)
+    }
+
+    public func buildAllProjects(as flavor: GoodebotBuildFlavor) {
+        guard !buildAllInProgress else {
+            appendLog("Skipping Build All: already running.")
+            return
+        }
+
+        let queue = projects
+        guard !queue.isEmpty else {
+            appendLog("Build All skipped: no projects configured.")
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.buildAllInProgress = true
+            self.bulkOperationStatus = "Build All (\(flavor.rawValue)): starting \(queue.count) projects..."
+        }
+        appendLog("Build All (\(flavor.rawValue)) started (\(queue.count) projects).")
+
+        var completed = 0
+        var succeeded = 0
+
+        func finish() {
+            DispatchQueue.main.async {
+                self.buildAllInProgress = false
+                self.bulkOperationStatus = "Build All (\(flavor.rawValue)) finished: \(succeeded)/\(completed) succeeded."
+            }
+            self.appendLog("Build All (\(flavor.rawValue)) finished: \(succeeded)/\(completed) succeeded.")
+        }
+
+        func buildNext(_ index: Int) {
+            if index >= queue.count {
+                finish()
+                return
+            }
+
+            let project = queue[index]
+            DispatchQueue.main.async {
+                self.bulkOperationStatus = "Build All (\(flavor.rawValue)): \(project.name) (\(index + 1)/\(queue.count))"
+            }
+            self.setProjectOperationState(.running(.build), for: project)
+            guard let path = self.resolveProjectPath(for: project, operation: .build),
+                  self.validateCompetitionAutonomous(for: project, projectPath: path, operation: .build) else {
+                completed += 1
+                DispatchQueue.main.async {
+                    self.bulkOperationStatus = "Build All (\(flavor.rawValue)): failed to resolve \(project.name) (\(completed)/\(queue.count))"
+                }
+                buildNext(index + 1)
+                return
+            }
+
+            self.runBuildWithRecovery(project: project, projectPath: path, operation: .build, buildFlavor: flavor) { status in
+                completed += 1
+                if status == 0 {
+                    succeeded += 1
+                    self.setProjectOperationState(.success(.build), for: project)
+                } else {
+                    self.setProjectOperationState(.failed(.build, status), for: project)
+                }
+                DispatchQueue.main.async {
+                    self.bulkOperationStatus = "Build All (\(flavor.rawValue)): \(completed)/\(queue.count) complete"
+                }
+                buildNext(index + 1)
+            }
+        }
+
+        buildNext(0)
+    }
+
+    public func uploadAllProjects() {
+        guard !uploadAllInProgress else {
+            appendLog("Skipping Upload All: already running.")
+            return
+        }
+
+        let queue = projects
+        guard !queue.isEmpty else {
+            appendLog("Upload All skipped: no projects configured.")
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.uploadAllInProgress = true
+            self.bulkOperationStatus = "Upload All: starting \(queue.count) projects..."
+        }
+        appendLog("Upload All started (\(queue.count) projects).")
+
+        var completed = 0
+        var succeeded = 0
+
+        func finish() {
+            DispatchQueue.main.async {
+                self.uploadAllInProgress = false
+                self.bulkOperationStatus = "Upload All finished: \(succeeded)/\(completed) succeeded."
+            }
+            self.appendLog("Upload All finished: \(succeeded)/\(completed) succeeded.")
+        }
+
+        func uploadResolved(_ project: ProsProject, projectPath: String, index: Int) {
+            self.setProjectOperationState(.running(.upload), for: project)
+
+            let runUpload = {
+                self.runUploadWithRetry(project: project, projectPath: projectPath, operation: .upload) { status in
+                    completed += 1
+                    if status == 0 {
+                        succeeded += 1
+                        self.setProjectOperationState(.success(.upload), for: project)
+                    } else {
+                        self.setProjectOperationState(.failed(.upload, status), for: project)
+                    }
+                    DispatchQueue.main.async {
+                        self.bulkOperationStatus = "Upload All: \(completed)/\(queue.count) complete"
+                    }
+                    uploadNext(index + 1)
+                }
+            }
+
+            if self.hasUploadArtifact(projectPath: projectPath) {
+                runUpload()
+                return
+            }
+
+            self.appendLog("No compiled upload artifact found for \(project.name). Building before upload.")
+            self.runBuildWithRecovery(project: project, projectPath: projectPath, operation: .upload) { buildStatus in
+                guard buildStatus == 0 else {
+                    completed += 1
+                    self.setProjectOperationState(.failed(.upload, buildStatus), for: project)
+                    DispatchQueue.main.async {
+                        self.bulkOperationStatus = "Upload All: build failed for \(project.name) (\(completed)/\(queue.count))"
+                    }
+                    uploadNext(index + 1)
+                    return
+                }
+                runUpload()
+            }
+        }
+
+        func uploadNext(_ index: Int) {
+            if index >= queue.count {
+                finish()
+                return
+            }
+
+            let project = queue[index]
+            DispatchQueue.main.async {
+                self.bulkOperationStatus = "Upload All: \(project.name) (\(index + 1)/\(queue.count))"
+            }
+
+            guard let path = self.resolveProjectPath(for: project, operation: .upload),
+                  self.validateCompetitionAutonomous(for: project, projectPath: path, operation: .upload) else {
+                completed += 1
+                DispatchQueue.main.async {
+                    self.bulkOperationStatus = "Upload All: failed to resolve \(project.name) (\(completed)/\(queue.count))"
+                }
+                uploadNext(index + 1)
+                return
+            }
+
+            uploadResolved(project, projectPath: path, index: index)
+        }
+
+        uploadNext(0)
+    }
+
+    public func buildAndUploadAllProjects() {
+        buildAndUploadAllProjects(as: .developer)
+    }
+
+    public func buildAndUploadAllProjects(as flavor: GoodebotBuildFlavor) {
+        guard !buildUploadAllInProgress else {
+            appendLog("Skipping Build + Upload All: already running.")
+            return
+        }
+
+        let queue = projects
+        guard !queue.isEmpty else {
+            appendLog("Build + Upload All skipped: no projects configured.")
+            return
+        }
+
+        DispatchQueue.main.async {
+            self.buildUploadAllInProgress = true
+            self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)): starting \(queue.count) projects..."
+        }
+        appendLog("Build + Upload All (\(flavor.rawValue)) started (\(queue.count) projects).")
+
+        var completed = 0
+        var succeeded = 0
+
+        func finish() {
+            DispatchQueue.main.async {
+                self.buildUploadAllInProgress = false
+                self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)) finished: \(succeeded)/\(completed) succeeded."
+            }
+            self.appendLog("Build + Upload All (\(flavor.rawValue)) finished: \(succeeded)/\(completed) succeeded.")
+        }
+
+        func runNext(_ index: Int) {
+            if index >= queue.count {
+                finish()
+                return
+            }
+
+            let project = queue[index]
+            DispatchQueue.main.async {
+                self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)): \(project.name) (\(index + 1)/\(queue.count))"
+            }
+            self.setProjectOperationState(.running(.buildUpload), for: project)
+
+            guard let path = self.resolveProjectPath(for: project, operation: .buildUpload),
+                  self.validateCompetitionAutonomous(for: project, projectPath: path, operation: .buildUpload) else {
+                completed += 1
+                DispatchQueue.main.async {
+                    self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)): failed to resolve \(project.name) (\(completed)/\(queue.count))"
+                }
+                runNext(index + 1)
+                return
+            }
+
+            self.runBuildWithRecovery(project: project, projectPath: path, operation: .buildUpload, buildFlavor: flavor) { buildStatus in
+                guard buildStatus == 0 else {
+                    completed += 1
+                    self.setProjectOperationState(.failed(.buildUpload, buildStatus), for: project)
+                    DispatchQueue.main.async {
+                        self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)): build failed for \(project.name) (\(completed)/\(queue.count))"
+                    }
+                    runNext(index + 1)
+                    return
+                }
+
+                self.setProjectOperationState(.running(.buildUpload), for: project)
+                self.runUploadWithRetry(project: project, projectPath: path, operation: .buildUpload) { uploadStatus in
+                    completed += 1
+                    if uploadStatus == 0 {
+                        succeeded += 1
+                        self.setProjectOperationState(.success(.buildUpload), for: project)
+                    } else {
+                        self.setProjectOperationState(.failed(.buildUpload, uploadStatus), for: project)
+                    }
+                    DispatchQueue.main.async {
+                        self.bulkOperationStatus = "Build + Upload All (\(flavor.rawValue)): \(completed)/\(queue.count) complete"
+                    }
+                    runNext(index + 1)
+                }
+            }
+        }
+
+        runNext(0)
+    }
+
+    public func upload(project: ProsProject) {
+        guard !isProjectOperationRunning(for: project) else {
+            appendLog("Skipping \(project.name): another operation is already running.")
+            return
+        }
+
+        setProjectOperationState(.running(.upload), for: project)
+        guard let path = resolveProjectPath(for: project, operation: .upload),
+              validateCompetitionAutonomous(for: project, projectPath: path, operation: .upload) else {
+            return
+        }
+
+        if !hasUploadArtifact(projectPath: path) {
+            appendLog("No compiled upload artifact found for \(project.name). Building before upload.")
+            runBuildWithRecovery(project: project, projectPath: path, operation: .upload, buildFlavor: .developer) { buildStatus in
+                guard buildStatus == 0 else {
+                    self.setProjectOperationState(.failed(.upload, buildStatus), for: project)
+                    return
+                }
+                self.setProjectOperationState(.running(.upload), for: project)
+                self.runUploadWithRetry(project: project, projectPath: path, operation: .upload) { status in
+                    if status == 0 {
+                        self.setProjectOperationState(.success(.upload), for: project)
+                    } else {
+                        self.setProjectOperationState(.failed(.upload, status), for: project)
+                    }
+                }
+            }
+            return
+        }
+
+        runUploadWithRetry(project: project, projectPath: path, operation: .upload) { status in
+            if status == 0 {
+                self.setProjectOperationState(.success(.upload), for: project)
+            } else {
+                self.setProjectOperationState(.failed(.upload, status), for: project)
+            }
+        }
+    }
+
+    public func buildAndUpload(project: ProsProject) {
+        buildAndUpload(project: project, as: .developer)
+    }
+
+    public func buildAndUpload(project: ProsProject, as flavor: GoodebotBuildFlavor) {
+        guard !isProjectOperationRunning(for: project) else {
+            appendLog("Skipping \(project.name): another operation is already running.")
+            return
+        }
+
+        setProjectOperationState(.running(.buildUpload), for: project)
+        guard let path = resolveProjectPath(for: project, operation: .buildUpload),
+              validateCompetitionAutonomous(for: project, projectPath: path, operation: .buildUpload) else {
+            return
+        }
+
+        appendLog("Starting \(flavor.rawValue.lowercased()) build + upload for \(project.name).")
+        runBuildWithRecovery(project: project, projectPath: path, operation: .buildUpload, buildFlavor: flavor) { status in
+            if status == 0 {
+                self.setProjectOperationState(.running(.buildUpload), for: project)
+                self.runUploadWithRetry(project: project, projectPath: path, operation: .buildUpload) { uploadStatus in
+                    if uploadStatus == 0 {
+                        self.setProjectOperationState(.success(.buildUpload), for: project)
+                    } else {
+                        self.setProjectOperationState(.failed(.buildUpload, uploadStatus), for: project)
+                    }
+                }
+            } else {
+                self.setProjectOperationState(.failed(.buildUpload, status), for: project)
+            }
+        }
+    }
+
+    public func refreshSDStatus() {
+        sdMounted = FileManager.default.fileExists(atPath: sdPath)
+    }
+
+    public func refreshBrainStatus() {
+        let candidates = detectedBrainPorts()
+        if let first = candidates.first {
+            brainDetected = true
+            brainPort = first
+        } else {
+            brainDetected = false
+            brainPort = ""
+        }
+    }
+
+    private func detectedBrainPorts() -> [String] {
+        #if os(Windows)
+        return []
+        #else
+        let devs = (try? FileManager.default.contentsOfDirectory(atPath: "/dev")) ?? []
+        let candidates = devs.filter {
+            $0.hasPrefix("cu.usbmodem")
+                || $0.hasPrefix("tty.usbmodem")
+                || $0.hasPrefix("cu.usbserial")
+                || $0.hasPrefix("tty.usbserial")
+                || $0.hasPrefix("ttyACM")
+                || $0.hasPrefix("ttyUSB")
+        }.sorted()
+        return candidates.map { "/dev/" + $0 }
+        #endif
+    }
+
+    public func gitCommit() {
+        guard repoSettingsUnlocked else { return }
+        let path = repoPath
+        let msg = gitCommitMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !msg.isEmpty else {
+            appendLog("Commit aborted: commit message is empty.")
+            setRepoOperationState(.failed, for: \.gitCommitState)
+            return
+        }
+        setRepoOperationState(.running, for: \.gitCommitState)
+        runCommand([gitExecutable(), "add", "-A"], cwd: path, label: "git add -A", timeoutSeconds: 60, nonInteractive: true) { addStatus in
+            guard addStatus == 0 else {
+                self.setRepoOperationState(.failed, for: \.gitCommitState)
+                return
+            }
+            self.runCommand([self.gitExecutable(), "commit", "-m", msg], cwd: path, label: "git commit", timeoutSeconds: 90, nonInteractive: true) { commitStatus in
+                if commitStatus == 0 {
+                    self.setRepoOperationState(.success, for: \.gitCommitState)
+                } else {
+                    self.setRepoOperationState(.failed, for: \.gitCommitState)
+                }
+            }
+        }
+    }
+
+    public func gitPush() {
+        guard repoSettingsUnlocked else { return }
+        let path = repoPath
+        setRepoOperationState(.running, for: \.gitPushState)
+
+        func attemptSetUpstreamPush() {
+            self.currentBranchName { branch in
+                guard let branch else {
+                    self.appendLog("Push failed: could not determine current branch for upstream setup.")
+                    self.setRepoOperationState(.failed, for: \.gitPushState)
+                    return
+                }
+                self.runCommandCapture(
+                    [self.gitExecutable(), "push", "--set-upstream", "origin", branch],
+                    cwd: path,
+                    label: "git push --set-upstream origin \(branch)",
+                    timeoutSeconds: 90,
+                    nonInteractive: true
+                ) { upstreamStatus, upstreamOutput in
+                    if upstreamStatus == 0 {
+                        self.setRepoOperationState(.success, for: \.gitPushState)
+                        return
+                    }
+                    let detail = self.firstMeaningfulLine(upstreamOutput)
+                    if !detail.isEmpty {
+                        self.appendLog("Push failed after upstream setup: \(detail)")
+                    }
+                    if self.outputIndicatesAuthFailure(upstreamOutput) {
+                        self.appendLog("Authentication failed. In Repository Settings, ensure your GitHub login/token is configured in Git/Keychain, then retry.")
+                    }
+                    self.setRepoOperationState(.failed, for: \.gitPushState)
+                }
+            }
+        }
+
+        func attemptForceWithLeasePush() {
+            self.runCommandCapture(
+                [self.gitExecutable(), "push", "--force-with-lease"],
+                cwd: path,
+                label: "git push --force-with-lease",
+                timeoutSeconds: 90,
+                nonInteractive: true
+            ) { forceStatus, forceOutput in
+                if forceStatus == 0 {
+                    self.appendLog("Push completed with --force-with-lease.")
+                    self.setRepoOperationState(.success, for: \.gitPushState)
+                } else {
+                    if self.outputIndicatesNoUpstreamBranch(forceOutput) {
+                        self.appendLog("Force-with-lease push failed: no upstream branch. Attempting upstream setup.")
+                        attemptSetUpstreamPush()
+                        return
+                    }
+                    let detail = self.firstMeaningfulLine(forceOutput)
+                    if !detail.isEmpty {
+                        self.appendLog("Force-with-lease push failed: \(detail)")
+                    }
+                    if self.outputIndicatesAuthFailure(forceOutput) {
+                        self.appendLog("Authentication failed. In Repository Settings, ensure your GitHub login/token is configured in Git/Keychain, then retry.")
+                    }
+                    self.setRepoOperationState(.failed, for: \.gitPushState)
+                }
+            }
+        }
+
+        func runPrimaryPushFlow() {
+            self.runCommandCapture(
+                [self.gitExecutable(), "push"],
+                cwd: path,
+                label: "git push",
+                timeoutSeconds: 90,
+                nonInteractive: true
+            ) { pushStatus, pushOutput in
+                if pushStatus == 0 {
+                    self.setRepoOperationState(.success, for: \.gitPushState)
+                    return
+                }
+
+                if self.outputIndicatesNoUpstreamBranch(pushOutput) {
+                    self.appendLog("Push failed: no upstream branch. Attempting to set upstream to origin.")
+                    attemptSetUpstreamPush()
+                    return
+                }
+
+                if self.outputIndicatesNonFastForwardPush(pushOutput) {
+                    self.appendLog("Push rejected: remote has newer commits. Attempting rebase sync and retry.")
+                    self.currentBranchName { branch in
+                        guard let branch else {
+                            self.appendLog("Push failed: could not determine current branch for rebase sync.")
+                            self.setRepoOperationState(.failed, for: \.gitPushState)
+                            return
+                        }
+                        self.runCommandCapture(
+                            [self.gitExecutable(), "-c", "submodule.recurse=false", "pull", "--rebase", "--autostash", "origin", branch],
+                            cwd: path,
+                            label: "git -c submodule.recurse=false pull --rebase --autostash origin \(branch)",
+                            timeoutSeconds: 120,
+                            nonInteractive: true
+                        ) { pullStatus, pullOutput in
+                            guard pullStatus == 0 else {
+                                if self.outputIndicatesRebaseConflict(pullOutput) || self.outputIndicatesLocalOverwriteDuringPull(pullOutput) {
+                                    self.appendLog("Rebase sync failed due local workspace conflicts. Aborting rebase and trying --force-with-lease.")
+                                } else {
+                                    let detail = self.firstMeaningfulLine(pullOutput)
+                                    if !detail.isEmpty {
+                                        self.appendLog("Rebase sync failed: \(detail)")
+                                    }
+                                    self.appendLog("Falling back to --force-with-lease push.")
+                                }
+                                self.runCommandCapture(
+                                    [self.gitExecutable(), "rebase", "--abort"],
+                                    cwd: path,
+                                    label: "git rebase --abort",
+                                    timeoutSeconds: 30,
+                                    nonInteractive: true
+                                ) { _, _ in
+                                    attemptForceWithLeasePush()
+                                }
+                                return
+                            }
+
+                            self.runCommandCapture(
+                                [self.gitExecutable(), "push"],
+                                cwd: path,
+                                label: "git push (retry)",
+                                timeoutSeconds: 90,
+                                nonInteractive: true
+                            ) { retryStatus, retryOutput in
+                                if retryStatus == 0 {
+                                    self.setRepoOperationState(.success, for: \.gitPushState)
+                                } else {
+                                    let detail = self.firstMeaningfulLine(retryOutput)
+                                    if !detail.isEmpty {
+                                        self.appendLog("Push retry failed: \(detail)")
+                                    }
+                                    if self.outputIndicatesAuthFailure(retryOutput) {
+                                        self.appendLog("Authentication failed. In Repository Settings, ensure your GitHub login/token is configured in Git/Keychain, then retry.")
+                                    }
+                                    self.setRepoOperationState(.failed, for: \.gitPushState)
+                                }
+                            }
+                        }
+                    }
+                    return
+                }
+
+                if self.outputIndicatesAuthFailure(pushOutput) {
+                    self.appendLog("Push failed: authentication problem. In Repository Settings, ensure your GitHub login/token is configured in Git/Keychain, then retry.")
+                } else {
+                    let detail = self.firstMeaningfulLine(pushOutput)
+                    if !detail.isEmpty {
+                        self.appendLog("Push failed: \(detail)")
+                    }
+                }
+                self.setRepoOperationState(.failed, for: \.gitPushState)
+            }
+        }
+
+        // If a previous automatic rebase attempt got interrupted, clear it before trying again.
+        runCommandCapture(
+            [gitExecutable(), "rebase", "--abort"],
+            cwd: path,
+            label: "git rebase --abort (cleanup)",
+            timeoutSeconds: 30,
+            nonInteractive: true
+        ) { _, _ in
+            runPrimaryPushFlow()
+        }
+    }
+
+    public func gitTagAndPush() {
+        guard repoSettingsUnlocked else { return }
+        let t = gitTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else {
+            appendLog("Tag aborted: tag field is empty.")
+            setRepoOperationState(.failed, for: \.gitTagState)
+            return
+        }
+        setRepoOperationState(.running, for: \.gitTagState)
+        setRepoOperationState(.idle, for: \.gitTagPushState)
+        let msg = gitTagMessage.isEmpty ? t : gitTagMessage
+        runCommand([gitExecutable(), "tag", "-a", t, "-m", msg], cwd: repoPath, label: "git tag", timeoutSeconds: 60, nonInteractive: true) { tagStatus in
+            guard tagStatus == 0 else {
+                self.setRepoOperationState(.failed, for: \.gitTagState)
+                return
+            }
+            self.setRepoOperationState(.success, for: \.gitTagState)
+            self.setRepoOperationState(.running, for: \.gitTagPushState)
+            self.runCommand([self.gitExecutable(), "push", "--tags"], cwd: self.repoPath, label: "git push --tags", timeoutSeconds: 90, nonInteractive: true) { pushStatus in
+                if pushStatus == 0 {
+                    self.setRepoOperationState(.success, for: \.gitTagPushState)
+                } else {
+                    self.setRepoOperationState(.failed, for: \.gitTagPushState)
+                }
+            }
+        }
+    }
+
+    public func githubRelease() {
+        guard repoSettingsUnlocked else { return }
+        let t = gitTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else {
+            appendLog("Release aborted: tag field is empty.")
+            setRepoOperationState(.failed, for: \.gitReleaseState)
+            return
+        }
+        let title = gitReleaseTitle.isEmpty ? t : gitReleaseTitle
+        let notes = gitReleaseNotes
+        setRepoOperationState(.running, for: \.gitReleaseState)
+        DispatchQueue.main.async {
+            self.releaseStatusIsSuccess = false
+            self.releaseStatusMessage = "Starting release for tag \(t)..."
+        }
+        appendReleaseLog("Starting release flow for tag \(t).")
+        guard let ghPath = ghExecutablePath() else {
+            updateReleaseStatus(
+                success: false,
+                message: "Release failed: GitHub CLI (gh) was not found. Install GitHub CLI and restart Goodebot."
+            )
+            return
+        }
+        let token = githubToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ghEnv: [String: String] = token.isEmpty ? [:] : ["GH_TOKEN": token]
+        if !token.isEmpty {
+            appendReleaseLog("Using provided GitHub token for release authentication.")
+        }
+
+        func lookupReleaseURL(attemptsRemaining: Int, completion: @escaping (String?) -> Void) {
+            self.runCommandCapture(
+                [ghPath, "release", "view", t, "--json", "url", "--jq", ".url"],
+                cwd: self.repoPath,
+                label: "gh release url \(t)",
+                timeoutSeconds: 30,
+                nonInteractive: true,
+                extraEnv: ghEnv
+            ) { status, output in
+                let url = self.firstMeaningfulLine(output)
+                if status == 0 && !url.isEmpty {
+                    completion(url)
+                    return
+                }
+                if attemptsRemaining > 1 {
+                    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.0) {
+                        lookupReleaseURL(attemptsRemaining: attemptsRemaining - 1, completion: completion)
+                    }
+                } else {
+                    completion(nil)
+                }
+            }
+        }
+
+        func finalizeReleaseSuccess() {
+            self.appendReleaseLog("Release command completed.")
+            lookupReleaseURL(attemptsRemaining: 3) { url in
+                if let url, !url.isEmpty {
+                    self.updateReleaseStatus(success: true, message: "Release succeeded: \(url)")
+                } else {
+                    self.updateReleaseStatus(success: true, message: "Release succeeded for tag \(t), but URL lookup failed.")
+                }
+            }
+        }
+
+        func runReleaseCreateOrEdit(exists: Bool) {
+            let primaryCmd: [String]
+            let primaryLabel: String
+            let fallbackCmd: [String]
+            let fallbackLabel: String
+
+            if exists {
+                primaryCmd = [ghPath, "release", "edit", t, "--title", title, "--notes", notes]
+                primaryLabel = "gh release edit \(t)"
+                fallbackCmd = [ghPath, "release", "create", t, "--title", title, "--notes", notes]
+                fallbackLabel = "gh release create \(t)"
+            } else {
+                primaryCmd = [ghPath, "release", "create", t, "--title", title, "--notes", notes]
+                primaryLabel = "gh release create \(t)"
+                fallbackCmd = [ghPath, "release", "edit", t, "--title", title, "--notes", notes]
+                fallbackLabel = "gh release edit \(t)"
+            }
+
+            self.runCommandCapture(primaryCmd, cwd: self.repoPath, label: primaryLabel, timeoutSeconds: 120, nonInteractive: true, extraEnv: ghEnv) { status, output in
+                if status == 0 {
+                    finalizeReleaseSuccess()
+                    return
+                }
+
+                let shouldFallback: Bool
+                if exists {
+                    shouldFallback = self.isReleaseNotFoundError(output)
+                    if shouldFallback {
+                        self.appendReleaseLog("Edit reported release missing. Retrying create.")
+                    }
+                } else {
+                    shouldFallback = self.isReleaseAlreadyExistsError(output)
+                    if shouldFallback {
+                        self.appendReleaseLog("Create reported existing release. Retrying edit.")
+                    }
+                }
+
+                guard shouldFallback else {
+                    self.updateReleaseStatus(
+                        success: false,
+                        message: self.releaseFailureMessage(defaultMessage: "Release failed during \(primaryLabel).", output: output)
+                    )
+                    return
+                }
+
+                self.runCommandCapture(fallbackCmd, cwd: self.repoPath, label: fallbackLabel, timeoutSeconds: 120, nonInteractive: true, extraEnv: ghEnv) { fallbackStatus, fallbackOutput in
+                    guard fallbackStatus == 0 else {
+                        self.updateReleaseStatus(
+                            success: false,
+                            message: self.releaseFailureMessage(defaultMessage: "Release failed during \(fallbackLabel).", output: fallbackOutput)
+                        )
+                        return
+                    }
+                    finalizeReleaseSuccess()
+                }
+            }
+        }
+
+        // Keep tags in sync on origin so GitHub.com reflects the release state.
+        setRepoOperationState(.running, for: \.gitTagPushState)
+        runCommandCapture([gitExecutable(), "push", "--tags"], cwd: repoPath, label: "git push --tags", timeoutSeconds: 90, nonInteractive: true) { pushStatus, pushOutput in
+            guard pushStatus == 0 else {
+                self.setRepoOperationState(.failed, for: \.gitTagPushState)
+                self.appendLog("Release aborted: unable to push tags to origin.")
+                self.updateReleaseStatus(
+                    success: false,
+                    message: self.releaseFailureMessage(defaultMessage: "Release failed: unable to push tags to origin.", output: pushOutput)
+                )
+                return
+            }
+            self.setRepoOperationState(.success, for: \.gitTagPushState)
+            self.appendReleaseLog("Tags pushed to origin.")
+
+            let continueWithReleaseCheck: () -> Void = {
+                self.runCommandCapture(
+                    [ghPath, "release", "view", t, "--json", "id", "--jq", ".id"],
+                    cwd: self.repoPath,
+                    label: "gh release view \(t) --json id",
+                    timeoutSeconds: 45,
+                    nonInteractive: true,
+                    extraEnv: ghEnv
+                ) { viewStatus, viewOutput in
+                    if viewStatus == 0 {
+                        self.appendReleaseLog("Existing release detected. Editing release.")
+                        runReleaseCreateOrEdit(exists: true)
+                        return
+                    }
+                    if self.isReleaseNotFoundError(viewOutput) {
+                        self.appendReleaseLog("No release detected. Creating release.")
+                        runReleaseCreateOrEdit(exists: false)
+                        return
+                    }
+
+                    self.updateReleaseStatus(
+                        success: false,
+                        message: self.releaseFailureMessage(defaultMessage: "Release failed while checking whether the release exists.", output: viewOutput)
+                    )
+                }
+            }
+
+            if !token.isEmpty {
+                continueWithReleaseCheck()
+                return
+            }
+
+            self.runCommandCapture(
+                [ghPath, "auth", "status", "--hostname", "github.com"],
+                cwd: self.repoPath,
+                label: "gh auth status",
+                timeoutSeconds: 30,
+                nonInteractive: true
+            ) { authStatus, authOutput in
+                guard authStatus == 0 else {
+                    let detail = self.firstMeaningfulLine(authOutput)
+                    let extra = detail.isEmpty ? "" : " (\(detail))"
+                    self.updateReleaseStatus(
+                        success: false,
+                        message: "Release failed: GitHub CLI is not authenticated. Run gh auth login or paste a token in Goodebot and retry.\(extra)"
+                    )
+                    return
+                }
+                continueWithReleaseCheck()
+            }
+        }
+    }
+
+    private func defaultReadmeContents() -> String {
+        let title = workspaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Goodebot Workspace" : workspaceName
+        return """
+# \(title)
+
+## Overview
+
+- Created in Goodebot
+- PROS projects generated fresh from the workspace blueprint
+- README preview matches GitHub-style Markdown rendering in the app
+
+## Workspace
+
+- Repository root: `\(title)`
+- Runtime: `\(currentWorkspaceBlueprint()?.runtime.rawValue ?? "Goodebot")`
+- Build flow: `Create -> Tune -> Deploy`
+
+## Next Steps
+
+1. Open the Blueprint view and tune the screen layout.
+2. Check the Port Map and Controls screens.
+3. Build the generated PROS projects.
+"""
+    }
+
+    public func readmeFilePath() -> String {
+        URL(fileURLWithPath: repoPath).appendingPathComponent("README.md").path
+    }
+
+    public func ensureReadmeExists() -> String? {
+        guard !repoPath.isEmpty else {
+            return "Open or create a workspace before editing README.md."
+        }
+
+        let readmePath = readmeFilePath()
+        if FileManager.default.fileExists(atPath: readmePath) {
+            return nil
+        }
+
+        do {
+            try fileSystem.writeTextFile(atPath: readmePath, contents: defaultReadmeContents())
+            appendLog("README created: \(readmePath)")
+            return nil
+        } catch {
+            appendLog("README create failed: \(error.localizedDescription)")
+            return "README.md could not be created:\n\(readmePath)\n\n\(error.localizedDescription)"
+        }
+    }
+
+    public func loadReadme() {
+        let readmePath = readmeFilePath()
+        if let createError = ensureReadmeExists() {
+            DispatchQueue.main.async {
+                self.readmeContent = createError
+            }
+            return
+        }
+        do {
+            let contents = try fileSystem.readTextFile(atPath: readmePath)
+            DispatchQueue.main.async {
+                self.readmeContent = contents
+            }
+        } catch {
+            DispatchQueue.main.async {
+                self.readmeContent = "README.md could not be loaded from:\n\(readmePath)\n\n\(error.localizedDescription)"
+            }
+        }
+    }
+
+    public func saveReadme(_ contents: String) -> String? {
+        guard !repoPath.isEmpty else {
+            return "Open or create a workspace before editing README.md."
+        }
+
+        let readmePath = readmeFilePath()
+        do {
+            try fileSystem.writeTextFile(atPath: readmePath, contents: contents)
+            DispatchQueue.main.async {
+                self.readmeContent = contents
+            }
+            appendLog("README saved: \(readmePath)")
+            return nil
+        } catch {
+            appendLog("README save failed: \(error.localizedDescription)")
+            return "README.md could not be saved:\n\(readmePath)\n\n\(error.localizedDescription)"
+        }
+    }
+
+    public func loadManual() {
+        let manualPath = URL(fileURLWithPath: repoPath).appendingPathComponent("MANUAL.md").path
+        do {
+            let contents = try fileSystem.readTextFile(atPath: manualPath)
+            DispatchQueue.main.async {
+                self.manualContent = contents
+            }
+        } catch {
+            DispatchQueue.main.async {
+                self.manualContent = "MANUAL.md could not be loaded from:\n\(manualPath)\n\n\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func controllerMappingRepoPath() -> String {
+        let baseURL = URL(fileURLWithPath: repoPath)
+        if isMultiBrainWorkspace() {
+            return baseURL.appendingPathComponent(controllerMappingFileName).path
+        }
+        let relative = portMapProjectRelativePath.isEmpty
+            ? (projects.first?.relativePath ?? "Pros projects/Tahera_Project")
+            : portMapProjectRelativePath
+        return baseURL
+            .appendingPathComponent(relative)
+            .appendingPathComponent(controllerMappingFileName)
+            .path
+    }
+
+    private func isMultiBrainWorkspace() -> Bool {
+        if projects.contains(where: { interBrainRole(for: $0) != nil }) {
+            return true
+        }
+        return projects.contains { $0.relativePath.lowercased().contains("project-brain-") }
+    }
+
+    private func plannerControllerMappingRepoPath() -> String {
+        URL(fileURLWithPath: repoPath)
+            .appendingPathComponent("Pros projects/Auton_Planner_PROS")
+            .appendingPathComponent("controller_mapping_auton_planner.txt")
+            .path
+    }
+
+    private func controllerMappingSDPath() -> String {
+        URL(fileURLWithPath: sdPath)
+            .appendingPathComponent(controllerMappingFileName)
+            .path
+    }
+
+    private func plannerControllerMappingSDPath() -> String {
+        URL(fileURLWithPath: sdPath)
+            .appendingPathComponent("controller_mapping_auton_planner.txt")
+            .path
+    }
+
+    private func portMapRepoPath() -> String {
+        let relative = portMapProjectRelativePath.isEmpty
+            ? (projects.first?.relativePath ?? "Pros projects/Tahera_Project")
+            : portMapProjectRelativePath
+        return URL(fileURLWithPath: repoPath)
+            .appendingPathComponent(relative)
+            .appendingPathComponent(portMapFileName)
+            .path
+    }
+
+    private func portMapSDPath() -> String {
+        URL(fileURLWithPath: sdPath)
+            .appendingPathComponent(portMapFileName)
+            .path
+    }
+
+    private func clampPortNumber(_ value: Int) -> Int {
+        min(max(value, 1), 21)
+    }
+
+    private func serializePortMap() -> String {
+        var lines: [String] = [
+            "# Goodebot port map",
+            "# Signed motor ports: negative means reversed.",
+            "LEFT_OUTER_1=\(portMap.leftOuter1.signed())",
+            "LEFT_OUTER_2=\(portMap.leftOuter2.signed())",
+            "LEFT_MIDDLE=\(portMap.leftMiddle.signed())",
+            "RIGHT_OUTER_1=\(portMap.rightOuter1.signed())",
+            "RIGHT_OUTER_2=\(portMap.rightOuter2.signed())",
+            "RIGHT_MIDDLE=\(portMap.rightMiddle.signed())",
+            "INTAKE=\(portMap.intakeLeft.signed())",
+            "OUTTAKE=\(portMap.intakeRight.signed())",
+            "PNEUMATIC=\(portMap.pneumatic.signed())",
+            "IMU=\(clampPortNumber(portMap.imu))"
+        ]
+        lines.append("")
+        return lines.joined(separator: "\n")
+    }
+
+    private func parseSignedPort(_ value: String, fallback: PortValue) -> PortValue {
+        guard let parsed = Int(value), parsed != 0 else {
+            return fallback
+        }
+        let magnitude = clampPortNumber(abs(parsed))
+        return PortValue(value: magnitude, reversed: parsed < 0)
+    }
+
+    private func parseUnsignedPort(_ value: String, fallback: Int) -> Int {
+        guard let parsed = Int(value) else {
+            return fallback
+        }
+        return clampPortNumber(parsed)
+    }
+
+    private func parsePortMap(_ contents: String) -> PortMap {
+        var parsed = PortMap()
+        for rawLine in contents.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty || line.hasPrefix("#") {
+                continue
+            }
+
+            let parts = line
+                .split(separator: "=", maxSplits: 1)
+                .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            if parts.count != 2 {
+                continue
+            }
+
+            let key = parts[0].uppercased()
+            let value = parts[1]
+
+            switch key {
+            case "LEFT_OUTER_1", "LEFT_OUTER1":
+                parsed.leftOuter1 = parseSignedPort(value, fallback: parsed.leftOuter1)
+            case "LEFT_OUTER_2", "LEFT_OUTER2":
+                parsed.leftOuter2 = parseSignedPort(value, fallback: parsed.leftOuter2)
+            case "LEFT_MIDDLE", "LEFT_MIDDLE_DRIVE":
+                parsed.leftMiddle = parseSignedPort(value, fallback: parsed.leftMiddle)
+            case "RIGHT_OUTER_1", "RIGHT_OUTER1":
+                parsed.rightOuter1 = parseSignedPort(value, fallback: parsed.rightOuter1)
+            case "RIGHT_OUTER_2", "RIGHT_OUTER2":
+                parsed.rightOuter2 = parseSignedPort(value, fallback: parsed.rightOuter2)
+            case "RIGHT_MIDDLE", "RIGHT_MIDDLE_DRIVE":
+                parsed.rightMiddle = parseSignedPort(value, fallback: parsed.rightMiddle)
+            case "INTAKE", "INTAKE_LEFT":
+                parsed.intakeLeft = parseSignedPort(value, fallback: parsed.intakeLeft)
+            case "OUTTAKE", "OUTAKE", "INTAKE_RIGHT":
+                parsed.intakeRight = parseSignedPort(value, fallback: parsed.intakeRight)
+            case "PNEUMATIC", "PNEUMATIC_1", "PNEUMATICS":
+                parsed.pneumatic = parseSignedPort(value, fallback: parsed.pneumatic)
+            case "IMU":
+                parsed.imu = parseUnsignedPort(value, fallback: parsed.imu)
+            default:
+                continue
+            }
+        }
+        return parsed
+    }
+
+    private func loadPortMap(from path: String, sourceName: String) {
+        do {
+            let text = try String(contentsOfFile: path, encoding: .utf8)
+            let parsed = parsePortMap(text)
+            DispatchQueue.main.async {
+                self.portMap = parsed
+                self.portMapStatus = "Loaded from \(sourceName)"
+            }
+            appendLog("Port map loaded from \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.portMapStatus = "Could not load from \(sourceName)"
+            }
+            appendLog("Port map load failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    private func savePortMap(to path: String, sourceName: String) {
+        let payload = serializePortMap()
+        do {
+            let parent = URL(fileURLWithPath: path).deletingLastPathComponent().path
+            if !FileManager.default.fileExists(atPath: parent) {
+                try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
+            }
+            try payload.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.async {
+                self.portMapStatus = "Saved to \(sourceName)"
+            }
+            appendLog("Port map saved to \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.portMapStatus = "Save failed for \(sourceName)"
+            }
+            appendLog("Port map save failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPortMapFromRepoIfAvailable() {
+        let path = portMapRepoPath()
+        guard FileManager.default.fileExists(atPath: path) else {
+            return
+        }
+        loadPortMap(from: path, sourceName: "repo")
+    }
+
+    public func resetPortMapDefaults() {
+        DispatchQueue.main.async {
+            self.portMap = PortMap()
+            self.portMapStatus = "Reset to defaults"
+        }
+    }
+
+    public func loadPortMapFromRepo() {
+        loadPortMap(from: portMapRepoPath(), sourceName: "repo")
+    }
+
+    public func savePortMapToRepo() {
+        savePortMap(to: portMapRepoPath(), sourceName: "repo")
+    }
+
+    public func currentPortMapProject() -> ProsProject? {
+        if let match = projects.first(where: { $0.relativePath == portMapProjectRelativePath }) {
+            return match
+        }
+        return projects.first
+    }
+
+    public func selectPortMapProject(relativePath: String) {
+        guard !relativePath.isEmpty else { return }
+        portMapProjectRelativePath = relativePath
+        loadPortMapFromRepoIfAvailable()
+    }
+
+    public func ensurePortMapProjectSelection() {
+        refreshPortMapSelection()
+        loadPortMapFromRepoIfAvailable()
+    }
+
+    public func loadPortMapFromSD() {
+        loadPortMap(from: portMapSDPath(), sourceName: "SD")
+    }
+
+    public func savePortMapToSD() {
+        savePortMap(to: portMapSDPath(), sourceName: "SD")
+    }
+
+    private func clampControllerSpeed(_ value: Int) -> Int {
+        min(max(value, 1), 127)
+    }
+
+    private func parseControllerMapping(_ contents: String) -> (
+        mode: DriveControlMode,
+        inverted: Bool,
+        driveSpeed: Int,
+        intakeSpeed: Int,
+        outakeSpeed: Int,
+        mapping: [ControllerAction: ControllerButton]
+    ) {
+        var mode: DriveControlMode = .tank
+        var inverted = true
+        var driveSpeed = 127
+        var intakeSpeed = 127
+        var outakeSpeed = 127
+        var mapping = Dictionary(uniqueKeysWithValues: ControllerAction.allCases.map { ($0, $0.defaultButton) })
+        for rawLine in contents.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty || line.hasPrefix("#") {
+                continue
+            }
+            let parts = line.split(separator: "=", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            if parts.count != 2 {
+                continue
+            }
+            let key = parts[0].uppercased()
+            let value = parts[1].uppercased()
+
+            if key == "DRIVE_MODE", let parsedMode = DriveControlMode(rawValue: value) {
+                mode = parsedMode
+                continue
+            }
+            if key == "DRIVE_INVERT" || key == "DRIVE_INVERTED" {
+                inverted = ["1", "TRUE", "YES", "ON"].contains(value)
+                continue
+            }
+            if key == "DRIVE_SPEED", let parsed = Int(value) {
+                driveSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+            if key == "INTAKE_SPEED", let parsed = Int(value) {
+                intakeSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+            if (key == "OUTAKE_SPEED" || key == "OUTTAKE_SPEED"), let parsed = Int(value) {
+                outakeSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+
+            guard let action = ControllerAction(rawValue: key),
+                  let button = ControllerButton(rawValue: value) else {
+                continue
+            }
+            mapping[action] = button
+        }
+        return (mode, inverted, driveSpeed, intakeSpeed, outakeSpeed, mapping)
+    }
+
+    private func parsePlannerControllerMapping(_ contents: String) -> (
+        mode: DriveControlMode,
+        inverted: Bool,
+        driveSpeed: Int,
+        intakeSpeed: Int,
+        outakeSpeed: Int,
+        mapping: [PlannerControllerAction: ControllerButton]
+    ) {
+        var mode: DriveControlMode = .arcade2
+        var inverted = true
+        var driveSpeed = 127
+        var intakeSpeed = 127
+        var outakeSpeed = 127
+        var mapping = Dictionary(uniqueKeysWithValues: PlannerControllerAction.allCases.map { ($0, $0.defaultButton) })
+        for rawLine in contents.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty || line.hasPrefix("#") {
+                continue
+            }
+            let parts = line.split(separator: "=", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            if parts.count != 2 {
+                continue
+            }
+            let key = parts[0].uppercased()
+            let value = parts[1].uppercased()
+
+            if key == "DRIVE_MODE", let parsedMode = DriveControlMode(rawValue: value) {
+                mode = parsedMode
+                continue
+            }
+            if key == "DRIVE_INVERT" || key == "DRIVE_INVERTED" {
+                inverted = ["1", "TRUE", "YES", "ON"].contains(value)
+                continue
+            }
+            if key == "DRIVE_SPEED", let parsed = Int(value) {
+                driveSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+            if key == "INTAKE_SPEED", let parsed = Int(value) {
+                intakeSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+            if (key == "OUTAKE_SPEED" || key == "OUTTAKE_SPEED"), let parsed = Int(value) {
+                outakeSpeed = clampControllerSpeed(parsed)
+                continue
+            }
+
+            guard let button = ControllerButton(rawValue: value) else {
+                continue
+            }
+            if let action = PlannerControllerAction(rawValue: key) {
+                mapping[action] = button
+                continue
+            }
+            if key == "OUTTAKE_OUT" {
+                mapping[.outakeOut] = button
+                continue
+            }
+            if key == "OUTTAKE_IN" {
+                mapping[.outakeIn] = button
+                continue
+            }
+            if key == "REC_START" || key == "RECORD_START" {
+                mapping[.recordStart] = button
+                continue
+            }
+            if key == "REC_SAVE" || key == "RECORD_SAVE" {
+                mapping[.recordSave] = button
+                continue
+            }
+            if key == "SLOT_SAVE" {
+                mapping[.saveSlot] = button
+                continue
+            }
+            if key == "COMPETITION_TOGGLE" || key == "COMP_MODE_TOGGLE" || key == "COMP_TOGGLE" {
+                mapping[.compToggle] = button
+                continue
+            }
+            if key == "SLOT_CLEAR" || key == "CLEAR_SELECTED_SLOT" || key == "CLEAR_SLOT" {
+                mapping[.clearSlot] = button
+                continue
+            }
+        }
+        return (mode, inverted, driveSpeed, intakeSpeed, outakeSpeed, mapping)
+    }
+
+    private func serializeControllerMapping() -> String {
+        var lines: [String] = [
+            "# Goodebot controller mapping",
+            "# Edit in Goodebot or manually. Format: ACTION=BUTTON (+ DRIVE_MODE + DRIVE_INVERT + speed limits)",
+            "DRIVE_MODE=\(driveControlMode.rawValue)",
+            "DRIVE_INVERT=\(driveInverted ? "ON" : "OFF")",
+            "DRIVE_SPEED=\(clampControllerSpeed(driveSpeed))",
+            "INTAKE_SPEED=\(clampControllerSpeed(intakeSpeed))",
+            "OUTAKE_SPEED=\(clampControllerSpeed(outakeSpeed))",
+        ]
+        for action in ControllerAction.allCases {
+            let button = controllerMapping[action] ?? action.defaultButton
+            lines.append("\(action.rawValue)=\(button.rawValue)")
+        }
+        lines.append("")
+        return lines.joined(separator: "\n")
+    }
+
+    private func serializePlannerControllerMapping() -> String {
+        var lines: [String] = [
+            "# Auton Planner controller mapping",
+            "# Format: ACTION=BUTTON (+ DRIVE_MODE + DRIVE_INVERT + speed limits)",
+            "DRIVE_MODE=\(plannerDriveControlMode.rawValue)",
+            "DRIVE_INVERT=\(plannerDriveInverted ? "ON" : "OFF")",
+            "DRIVE_SPEED=\(clampControllerSpeed(plannerDriveSpeed))",
+            "INTAKE_SPEED=\(clampControllerSpeed(plannerIntakeSpeed))",
+            "OUTAKE_SPEED=\(clampControllerSpeed(plannerOutakeSpeed))",
+            "# Actions: INTAKE_IN, INTAKE_OUT, OUTAKE_OUT, OUTAKE_IN, RECORD_START, RECORD_SAVE, SAVE_SLOT, COMP_TOGGLE, CLEAR_SLOT, PLAY_SLOT, NEXT_SLOT"
+        ]
+        for action in PlannerControllerAction.allCases {
+            let button = plannerControllerMapping[action] ?? action.defaultButton
+            lines.append("\(action.rawValue)=\(button.rawValue)")
+        }
+        lines.append("")
+        return lines.joined(separator: "\n")
+    }
+
+    private func loadControllerMapping(from path: String, sourceName: String) {
+        do {
+            let text = try String(contentsOfFile: path, encoding: .utf8)
+            let parsed = parseControllerMapping(text)
+            DispatchQueue.main.async {
+                self.driveControlMode = parsed.mode
+                self.driveInverted = parsed.inverted
+                self.driveSpeed = parsed.driveSpeed
+                self.intakeSpeed = parsed.intakeSpeed
+                self.outakeSpeed = parsed.outakeSpeed
+                self.controllerMapping = parsed.mapping
+                self.controllerMappingStatus = "Loaded from \(sourceName)"
+            }
+            appendLog("Controller mapping loaded from \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.controllerMappingStatus = "Could not load from \(sourceName)"
+            }
+            appendLog("Controller mapping load failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    private func saveControllerMapping(to path: String, sourceName: String) {
+        let payload = serializeControllerMapping()
+        do {
+            let parent = URL(fileURLWithPath: path).deletingLastPathComponent().path
+            if !FileManager.default.fileExists(atPath: parent) {
+                try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
+            }
+            try payload.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.async {
+                self.controllerMappingStatus = "Saved to \(sourceName)"
+            }
+            appendLog("Controller mapping saved to \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.controllerMappingStatus = "Save failed for \(sourceName)"
+            }
+            appendLog("Controller mapping save failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPlannerControllerMapping(from path: String, sourceName: String) {
+        do {
+            let text = try String(contentsOfFile: path, encoding: .utf8)
+            let parsed = parsePlannerControllerMapping(text)
+            DispatchQueue.main.async {
+                self.plannerDriveControlMode = parsed.mode
+                self.plannerDriveInverted = parsed.inverted
+                self.plannerDriveSpeed = parsed.driveSpeed
+                self.plannerIntakeSpeed = parsed.intakeSpeed
+                self.plannerOutakeSpeed = parsed.outakeSpeed
+                self.plannerControllerMapping = parsed.mapping
+                self.plannerControllerMappingStatus = "Loaded from \(sourceName)"
+            }
+            appendLog("Planner controller mapping loaded from \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.plannerControllerMappingStatus = "Could not load from \(sourceName)"
+            }
+            appendLog("Planner controller mapping load failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    private func savePlannerControllerMapping(to path: String, sourceName: String) {
+        let payload = serializePlannerControllerMapping()
+        do {
+            let parent = URL(fileURLWithPath: path).deletingLastPathComponent().path
+            if !FileManager.default.fileExists(atPath: parent) {
+                try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
+            }
+            try payload.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.async {
+                self.plannerControllerMappingStatus = "Saved to \(sourceName)"
+            }
+            appendLog("Planner controller mapping saved to \(sourceName): \(path)")
+        } catch {
+            DispatchQueue.main.async {
+                self.plannerControllerMappingStatus = "Save failed for \(sourceName)"
+            }
+            appendLog("Planner controller mapping save failed (\(sourceName)): \(error.localizedDescription)")
+        }
+    }
+
+    public func resetControllerMappingDefaults() {
+        DispatchQueue.main.async {
+            if self.controllerMappingProgram == .autonPlanner {
+                self.plannerDriveControlMode = .arcade2
+                self.plannerDriveInverted = true
+                self.plannerDriveSpeed = 127
+                self.plannerIntakeSpeed = 127
+                self.plannerOutakeSpeed = 127
+                self.plannerControllerMapping = Dictionary(
+                    uniqueKeysWithValues: PlannerControllerAction.allCases.map { ($0, $0.defaultButton) }
+                )
+                self.plannerControllerMappingStatus = "Reset to defaults"
+                return
+            }
+
+            self.driveControlMode = .tank
+            self.driveInverted = true
+            self.driveSpeed = 127
+            self.intakeSpeed = 127
+            self.outakeSpeed = 127
+            self.controllerMapping = Dictionary(uniqueKeysWithValues: ControllerAction.allCases.map { ($0, $0.defaultButton) })
+            self.controllerMappingStatus = "Reset to defaults"
+        }
+    }
+
+    public func resetGoodebotDefaults() {
+        DispatchQueue.main.async {
+            self.portMap = PortMap()
+            self.portMapStatus = "Reset to defaults"
+
+            self.controllerMappingProgram = .goodebotSequence
+            self.driveControlMode = .tank
+            self.driveInverted = true
+            self.driveSpeed = 127
+            self.intakeSpeed = 127
+            self.outakeSpeed = 127
+            self.controllerMapping = Dictionary(uniqueKeysWithValues: ControllerAction.allCases.map { ($0, $0.defaultButton) })
+            self.controllerMappingStatus = "Reset to defaults"
+
+            self.plannerDriveControlMode = .arcade2
+            self.plannerDriveInverted = true
+            self.plannerDriveSpeed = 127
+            self.plannerIntakeSpeed = 127
+            self.plannerOutakeSpeed = 127
+            self.plannerControllerMapping = Dictionary(
+                uniqueKeysWithValues: PlannerControllerAction.allCases.map { ($0, $0.defaultButton) }
+            )
+            self.plannerControllerMappingStatus = "Reset to defaults"
+
+            self.bulkOperationStatus = "Idle"
+            self.gitCommitMessage = ""
+            self.gitTag = ""
+            self.gitTagMessage = ""
+            self.gitReleaseTitle = ""
+            self.gitReleaseNotes = ""
+            self.releaseStatusMessage = ""
+            self.releaseStatusIsSuccess = false
+            self.releaseLog = ""
+            self.gitCommitState = .idle
+            self.gitPushState = .idle
+            self.gitTagState = .idle
+            self.gitTagPushState = .idle
+            self.gitReleaseState = .idle
+            self.projectOperationState = [:]
+            self.repositorySelectionStatus = ""
+
+            self.workspaceReady = false
+            self.workspaceMode = .none
+            self.workspaceName = "Goodebot"
+            self.currentSection = .home
+            self.projects = Self.defaultProjects()
+            self.detectedMotorsByProject = [:]
+            self.detectedMotorStatusByProject = [:]
+
+            self.repoPath = self.resolveInitialRepoPath()
+            if !self.repoPath.isEmpty {
+                self.normalizeProjectPathsForCurrentRepo()
+                self.virtualBrain.setDefaultVirtualSDPath(for: self.repoPath)
+                self.loadReadme()
+                self.loadManual()
+            } else {
+                self.readmeContent = "Open or create a workspace to load README.md."
+                self.manualContent = "Open or create a workspace to load MANUAL.md."
+            }
+
+            UserDefaults.standard.removeObject(forKey: self.repoSettingsPasswordDefaultsKey)
+            self.repoSettingsUnlocked = true
+            self.repoSettingsPasswordConfigured = false
+            self.repoSettingsPasswordInput = ""
+            self.repoSettingsNewPassword = ""
+            self.repoSettingsNewPasswordConfirm = ""
+            self.repoSettingsAuthError = ""
+            UserDefaults.standard.set(false, forKey: self.setupSeenDefaultsKey)
+        }
+        appendLog("Reset Goodebot settings to defaults.")
+    }
+
+    public func loadControllerMappingFromRepo() {
+        if controllerMappingProgram == .autonPlanner {
+            loadPlannerControllerMapping(from: plannerControllerMappingRepoPath(), sourceName: "repo")
+            return
+        }
+        let primaryPath = controllerMappingRepoPath()
+        if isMultiBrainWorkspace(), !FileManager.default.fileExists(atPath: primaryPath) {
+            let legacyRelative = portMapProjectRelativePath.isEmpty ? projects.first?.relativePath : portMapProjectRelativePath
+            if let legacyRelative {
+                let legacyPath = URL(fileURLWithPath: repoPath)
+                    .appendingPathComponent(legacyRelative)
+                    .appendingPathComponent(controllerMappingFileName)
+                    .path
+                if FileManager.default.fileExists(atPath: legacyPath) {
+                    loadControllerMapping(from: legacyPath, sourceName: "repo (legacy)")
+                    return
+                }
+            }
+        }
+        loadControllerMapping(from: primaryPath, sourceName: "repo")
+    }
+
+    public func saveControllerMappingToRepo() {
+        if controllerMappingProgram == .autonPlanner {
+            savePlannerControllerMapping(to: plannerControllerMappingRepoPath(), sourceName: "repo")
+            return
+        }
+        saveControllerMapping(to: controllerMappingRepoPath(), sourceName: "repo")
+    }
+
+    public func loadControllerMappingFromSD() {
+        if controllerMappingProgram == .autonPlanner {
+            loadPlannerControllerMapping(from: plannerControllerMappingSDPath(), sourceName: "SD")
+            return
+        }
+        loadControllerMapping(from: controllerMappingSDPath(), sourceName: "SD")
+    }
+
+    public func saveControllerMappingToSD() {
+        if controllerMappingProgram == .autonPlanner {
+            savePlannerControllerMapping(to: plannerControllerMappingSDPath(), sourceName: "SD")
+            return
+        }
+        saveControllerMapping(to: controllerMappingSDPath(), sourceName: "SD")
+    }
+
+    public func controllerMappingConflicts() -> [(ControllerButton, [ControllerAction])] {
+        guard controllerMappingProgram != .autonPlanner else {
+            return []
+        }
+        var grouped: [ControllerButton: [ControllerAction]] = [:]
+        for action in ControllerAction.allCases {
+            let button = controllerMapping[action] ?? action.defaultButton
+            grouped[button, default: []].append(action)
+        }
+        return grouped
+            .filter { $0.value.count > 1 }
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+    }
+
+    public func setControllerButton(_ button: ControllerButton, for action: ControllerAction) {
+        var next = controllerMapping
+        next[action] = button
+        controllerMapping = next
+    }
+
+    public func plannerControllerMappingConflicts() -> [(ControllerButton, [PlannerControllerAction])] {
+        var grouped: [ControllerButton: [PlannerControllerAction]] = [:]
+        for action in PlannerControllerAction.allCases {
+            let button = plannerControllerMapping[action] ?? action.defaultButton
+            grouped[button, default: []].append(action)
+        }
+        return grouped
+            .filter { $0.value.count > 1 }
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+    }
+
+    public func setPlannerControllerButton(_ button: ControllerButton, for action: PlannerControllerAction) {
+        var next = plannerControllerMapping
+        next[action] = button
+        plannerControllerMapping = next
+    }
+
+    public func supportsControllerMappingEditor(_ program: ControllerMappingProgram) -> Bool {
+        switch program {
+        case .goodebotSequence, .autonPlanner:
+            return true
+        case .basicBonkers, .imageSelector, .portHealth:
+            return false
+        }
+    }
+}

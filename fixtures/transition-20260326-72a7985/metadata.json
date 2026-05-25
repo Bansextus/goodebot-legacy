@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-72a7985",
+  "sourceRef": "72a7985e4f1bbdecad1dcdeb039248444fb0ef94",
+  "sourceCommit": "72a7985e4f1bbdecad1dcdeb039248444fb0ef94",
+  "sourceDate": "2026-03-26T21:17:38-04:00",
+  "sourceSubject": "v1.55 - cut imported workspace lag and add deploy pros tools",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

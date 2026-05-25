@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-d080b56",
+  "sourceRef": "d080b566e42f8d1dc004fbaa86ec3bcbd1aaae23",
+  "sourceCommit": "d080b566e42f8d1dc004fbaa86ec3bcbd1aaae23",
+  "sourceDate": "2026-03-22T16:30:39-04:00",
+  "sourceSubject": "v1.23 - fix launch flow and splash responsiveness",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

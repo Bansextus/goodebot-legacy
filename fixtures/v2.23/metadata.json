@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.23",
+  "sourceRef": "v2.23",
+  "sourceCommit": "bce460ce554df3c95b5ce85dfd053a9f9f8ff109",
+  "sourceDate": "2026-04-04T21:52:58-04:00",
+  "sourceSubject": "v2.23 Fit Goodecode logo inside icon mask",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

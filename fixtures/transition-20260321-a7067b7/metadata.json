@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-a7067b7",
+  "sourceRef": "a7067b725929b3b51f6d9fa792908e5a05ac55c7",
+  "sourceCommit": "a7067b725929b3b51f6d9fa792908e5a05ac55c7",
+  "sourceDate": "2026-03-21T17:00:34-04:00",
+  "sourceSubject": "v1.05 - simplify home surface",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

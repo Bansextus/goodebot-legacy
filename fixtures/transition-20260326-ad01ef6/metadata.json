@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-ad01ef6",
+  "sourceRef": "ad01ef6d1f60943269bbe28d47e263a23d662c4b",
+  "sourceCommit": "ad01ef6d1f60943269bbe28d47e263a23d662c4b",
+  "sourceDate": "2026-03-26T15:36:07-04:00",
+  "sourceSubject": "v1.48 - add imported workspace branding controls",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

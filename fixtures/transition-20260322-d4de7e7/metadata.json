@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-d4de7e7",
+  "sourceRef": "d4de7e78b45dc69650ea2b0204b067f1feb0bb8f",
+  "sourceCommit": "d4de7e78b45dc69650ea2b0204b067f1feb0bb8f",
+  "sourceDate": "2026-03-22T15:20:48-04:00",
+  "sourceSubject": "v1.21 - release-ready create flow and branding cleanup",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

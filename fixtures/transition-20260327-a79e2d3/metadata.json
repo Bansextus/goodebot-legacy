@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260327-a79e2d3",
+  "sourceRef": "a79e2d386c41709cf6dd7359f4ea8e560ea114d6",
+  "sourceCommit": "a79e2d386c41709cf6dd7359f4ea8e560ea114d6",
+  "sourceDate": "2026-03-27T23:04:15-04:00",
+  "sourceSubject": "v1.63 - fix mac app launch binary collision",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

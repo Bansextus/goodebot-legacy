@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.7",
+  "sourceRef": "v1.7",
+  "sourceCommit": "5a5cc91a0cc30f7391c0ef811a4b07b91f7d7c82",
+  "sourceDate": "2026-04-03T23:56:36-04:00",
+  "sourceSubject": "Add one-click Goodebot install to Goodecode",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

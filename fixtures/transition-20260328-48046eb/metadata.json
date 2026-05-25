@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260328-48046eb",
+  "sourceRef": "48046eba4666803c78f6a4fc21e8bbb157d133f4",
+  "sourceCommit": "48046eba4666803c78f6a4fc21e8bbb157d133f4",
+  "sourceDate": "2026-03-28T02:17:07-04:00",
+  "sourceSubject": "v1.66 - make create motor groups user-added and blank",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

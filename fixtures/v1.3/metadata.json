@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.3",
+  "sourceRef": "v1.3",
+  "sourceCommit": "b04bc33dc84a8432570a5e80e91d82d8d52ff1f3",
+  "sourceDate": "2026-04-03T23:14:43-04:00",
+  "sourceSubject": "Clarify PROSCode migration wording",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

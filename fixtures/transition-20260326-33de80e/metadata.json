@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-33de80e",
+  "sourceRef": "33de80e62351cf710eef9048238017a724a021d3",
+  "sourceCommit": "33de80e62351cf710eef9048238017a724a021d3",
+  "sourceDate": "2026-03-26T15:13:58-04:00",
+  "sourceSubject": "v1.45 - split goodecode and personilization into workflow tabs",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

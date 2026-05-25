@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-cd6349b",
+  "sourceRef": "cd6349b0176e88489b2d7dbf41db25bd4c523808",
+  "sourceCommit": "cd6349b0176e88489b2d7dbf41db25bd4c523808",
+  "sourceDate": "2026-03-26T17:37:23-04:00",
+  "sourceSubject": "v1.52 - unify import hardware previews and auto-derive brain links",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

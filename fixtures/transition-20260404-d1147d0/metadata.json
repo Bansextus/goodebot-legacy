@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-d1147d0",
+  "sourceRef": "d1147d0237772686137dcdaf264245d5c69af5c9",
+  "sourceCommit": "d1147d0237772686137dcdaf264245d5c69af5c9",
+  "sourceDate": "2026-04-04T19:06:46-04:00",
+  "sourceSubject": "v2.9 Expand visible-text chunks and rebuild project",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

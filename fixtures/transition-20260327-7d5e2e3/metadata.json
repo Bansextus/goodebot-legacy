@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260327-7d5e2e3",
+  "sourceRef": "7d5e2e30ca9e8c69afdd64d20a5c0b8664faae5e",
+  "sourceCommit": "7d5e2e30ca9e8c69afdd64d20a5c0b8664faae5e",
+  "sourceDate": "2026-03-27T00:29:47-04:00",
+  "sourceSubject": "v1.61 - keep fast package bundle ids stable",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

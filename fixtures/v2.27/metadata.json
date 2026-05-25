@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.27",
+  "sourceRef": "v2.27",
+  "sourceCommit": "4b2a86841a2fce9d9e39bf65f0a37dafb5e84d53",
+  "sourceDate": "2026-04-04T22:51:46-04:00",
+  "sourceSubject": "v2.27 Add native Goodecode runtime handoff",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

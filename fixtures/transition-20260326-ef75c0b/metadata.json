@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-ef75c0b",
+  "sourceRef": "ef75c0bba252760fea40e1bffd8af7ecba5f6f44",
+  "sourceCommit": "ef75c0bba252760fea40e1bffd8af7ecba5f6f44",
+  "sourceDate": "2026-03-26T17:51:48-04:00",
+  "sourceSubject": "v1.53 - unify import brain previews and trim duplicate home paths",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

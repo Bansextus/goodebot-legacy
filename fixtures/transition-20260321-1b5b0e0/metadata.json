@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-1b5b0e0",
+  "sourceRef": "1b5b0e05925e7e985e7d27536005e5e41f549aea",
+  "sourceCommit": "1b5b0e05925e7e985e7d27536005e5e41f549aea",
+  "sourceDate": "2026-03-21T16:57:08-04:00",
+  "sourceSubject": "v1.01 - move workspace health to home",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

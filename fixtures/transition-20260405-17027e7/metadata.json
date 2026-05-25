@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-17027e7",
+  "sourceRef": "17027e78b962ea1cd6762c1d5404b33a953c4d9d",
+  "sourceCommit": "17027e78b962ea1cd6762c1d5404b33a953c4d9d",
+  "sourceDate": "2026-04-05T18:34:10-04:00",
+  "sourceSubject": "Remove embedded Goodecode starter scripts",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

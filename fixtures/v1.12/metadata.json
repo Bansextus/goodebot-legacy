@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.12",
+  "sourceRef": "v1.12",
+  "sourceCommit": "9666cd4966d616f3df78432591dbee166d183773",
+  "sourceDate": "2026-04-04T12:59:14-04:00",
+  "sourceSubject": "Add project-wide text dump generator",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

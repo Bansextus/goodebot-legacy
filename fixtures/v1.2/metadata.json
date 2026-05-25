@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.2",
+  "sourceRef": "v1.2",
+  "sourceCommit": "d2d9dfaecec8ed5791d3f4350920d63fa1965f79",
+  "sourceDate": "2026-04-03T23:12:41-04:00",
+  "sourceSubject": "Prepare Goodecode Marketplace companion",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

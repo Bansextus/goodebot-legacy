@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-de26a65",
+  "sourceRef": "de26a653a01ebe652b0598fae403b63aff44e1b2",
+  "sourceCommit": "de26a653a01ebe652b0598fae403b63aff44e1b2",
+  "sourceDate": "2026-03-26T20:39:08-04:00",
+  "sourceSubject": "v1.54 - retire installer into workspace handoff and lighten goodecode",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

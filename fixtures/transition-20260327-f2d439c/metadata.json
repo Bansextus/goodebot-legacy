@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260327-f2d439c",
+  "sourceRef": "f2d439c47787ad278eba717c5be0f34a131af1a2",
+  "sourceCommit": "f2d439c47787ad278eba717c5be0f34a131af1a2",
+  "sourceDate": "2026-03-27T12:29:15-04:00",
+  "sourceSubject": "v1.62 - speed up PROS archive import and hydration",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

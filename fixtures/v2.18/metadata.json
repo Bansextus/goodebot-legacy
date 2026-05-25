@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.18",
+  "sourceRef": "v2.18",
+  "sourceCommit": "9ba74a3d04e539e5fa229cc4627807afb1f53c23",
+  "sourceDate": "2026-04-04T21:16:12-04:00",
+  "sourceSubject": "v2.18 Tighten Goodecode icon spacing",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

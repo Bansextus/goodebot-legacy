@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260327-13c78e0",
+  "sourceRef": "13c78e03fe3ae1c8eebd71447bc4474c4dea6fcc",
+  "sourceCommit": "13c78e03fe3ae1c8eebd71447bc4474c4dea6fcc",
+  "sourceDate": "2026-03-27T00:28:39-04:00",
+  "sourceSubject": "v1.60 - force dark mode and widen fullscreen startup",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

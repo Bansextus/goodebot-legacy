@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-8640301",
+  "sourceRef": "86403014a22d83bee1a8c44fcfd0e96f48c24c6f",
+  "sourceCommit": "86403014a22d83bee1a8c44fcfd0e96f48c24c6f",
+  "sourceDate": "2026-03-26T14:59:21-04:00",
+  "sourceSubject": "v1.44 - add personalization surfaces and import review flows",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

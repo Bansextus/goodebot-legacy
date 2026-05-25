@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-7d49acd",
+  "sourceRef": "7d49acdfc1b7df007bd1cf4bed5ff23bbc6b085d",
+  "sourceCommit": "7d49acdfc1b7df007bd1cf4bed5ff23bbc6b085d",
+  "sourceDate": "2026-04-05T20:08:22-04:00",
+  "sourceSubject": "Refresh Goodebot copy, UI, and extension handoff",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

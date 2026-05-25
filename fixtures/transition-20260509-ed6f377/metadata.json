@@ -1,0 +1,19 @@
+{
+  "legacyVersion": "transition-20260509-ed6f377",
+  "sourceRef": "ed6f377cd4e8ed80ea9bec7ad2f7d96e7ae322cd",
+  "sourceCommit": "ed6f377cd4e8ed80ea9bec7ad2f7d96e7ae322cd",
+  "sourceDate": "2026-05-09T17:30:04-04:00",
+  "sourceSubject": "Harden V5 uploads and clean Goodebot workflow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "Goodebot_app/Sources/GoodebotMacUI/Views/App/RootView.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

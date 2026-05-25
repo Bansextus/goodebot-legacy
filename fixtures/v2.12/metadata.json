@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.12",
+  "sourceRef": "v2.12",
+  "sourceCommit": "c71bf1206c198ef6503bd09258892e26b6b0c789",
+  "sourceDate": "2026-04-04T19:59:12-04:00",
+  "sourceSubject": "v2.12 Polish Goodecode Studio UI",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

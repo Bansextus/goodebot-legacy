@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-4d4fe3f",
+  "sourceRef": "4d4fe3fe6b6f5a0e83e677f3afbfd9f5d5309cec",
+  "sourceCommit": "4d4fe3fe6b6f5a0e83e677f3afbfd9f5d5309cec",
+  "sourceDate": "2026-03-25T18:15:55-04:00",
+  "sourceSubject": "v1.38 - honor stored project roles during personalization",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

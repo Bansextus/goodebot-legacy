@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-c193431",
+  "sourceRef": "c1934316ca1c23047da7cddb52a9d65035d148d0",
+  "sourceCommit": "c1934316ca1c23047da7cddb52a9d65035d148d0",
+  "sourceDate": "2026-03-22T17:22:21-04:00",
+  "sourceSubject": "v1.24 - clarify goodecode builder and show real output",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

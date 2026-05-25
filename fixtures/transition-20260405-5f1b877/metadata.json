@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-5f1b877",
+  "sourceRef": "5f1b87744d1da40d073688c9e2a9f3763d13745d",
+  "sourceCommit": "5f1b87744d1da40d073688c9e2a9f3763d13745d",
+  "sourceDate": "2026-04-05T20:41:53-04:00",
+  "sourceSubject": "Fix Goodecode import flow and refresh copy inventory",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

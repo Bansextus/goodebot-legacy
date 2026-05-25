@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-3d5d331",
+  "sourceRef": "3d5d331f7edf7b6feb8fd6e08d854e2a697aaf43",
+  "sourceCommit": "3d5d331f7edf7b6feb8fd6e08d854e2a697aaf43",
+  "sourceDate": "2026-04-05T18:36:40-04:00",
+  "sourceSubject": "Add Goodebot import handoff after file creation",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

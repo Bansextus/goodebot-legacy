@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260324-fbf35c5",
+  "sourceRef": "fbf35c520140bd6e1dee3fcd5811c4ca223d2858",
+  "sourceCommit": "fbf35c520140bd6e1dee3fcd5811c4ca223d2858",
+  "sourceDate": "2026-03-24T13:05:51-04:00",
+  "sourceSubject": "v1.31 - make code manual pdf export more reliable",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

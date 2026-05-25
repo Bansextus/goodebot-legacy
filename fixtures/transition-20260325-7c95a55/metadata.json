@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-7c95a55",
+  "sourceRef": "7c95a55d55435d2deb6da14a01420cf4a9a131f1",
+  "sourceCommit": "7c95a55d55435d2deb6da14a01420cf4a9a131f1",
+  "sourceDate": "2026-03-25T19:15:20-04:00",
+  "sourceSubject": "v1.39 - add explicit pros and vexcode import chooser",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

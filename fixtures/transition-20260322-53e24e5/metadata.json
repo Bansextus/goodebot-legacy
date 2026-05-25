@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-53e24e5",
+  "sourceRef": "53e24e59db783d641372ca6fcb48830b93a5a533",
+  "sourceCommit": "53e24e59db783d641372ca6fcb48830b93a5a533",
+  "sourceDate": "2026-03-22T22:30:13-04:00",
+  "sourceSubject": "v1.28 - mirror small-screen launch fixes into tahera template",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

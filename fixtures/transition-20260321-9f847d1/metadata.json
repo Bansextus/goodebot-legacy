@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-9f847d1",
+  "sourceRef": "9f847d13fc2c531b8284a849ad0539cd09d9b906",
+  "sourceCommit": "9f847d13fc2c531b8284a849ad0539cd09d9b906",
+  "sourceDate": "2026-03-21T16:57:56-04:00",
+  "sourceSubject": "v1.02 - merge deploy storage tools",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

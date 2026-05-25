@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260328-b7f297f",
+  "sourceRef": "b7f297f48099a6812b9b17cc0bca0a548764e796",
+  "sourceCommit": "b7f297f48099a6812b9b17cc0bca0a548764e796",
+  "sourceDate": "2026-03-28T01:17:24-04:00",
+  "sourceSubject": "v1.65 - replace create templates with generic mechanism groups",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

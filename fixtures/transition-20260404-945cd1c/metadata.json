@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-945cd1c",
+  "sourceRef": "945cd1c8d9a617d3b1b58eeefce3d699d243fc39",
+  "sourceCommit": "945cd1c8d9a617d3b1b58eeefce3d699d243fc39",
+  "sourceDate": "2026-04-04T00:01:49-04:00",
+  "sourceSubject": "Use custom Goodecode sidebar icon",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

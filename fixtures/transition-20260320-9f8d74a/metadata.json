@@ -1,0 +1,12 @@
+{
+  "legacyVersion": "transition-20260320-9f8d74a",
+  "sourceRef": "9f8d74a1deeb7005f00bba652671d7ccb866ddc0",
+  "sourceCommit": "9f8d74a1deeb7005f00bba652671d7ccb866ddc0",
+  "sourceDate": "2026-03-20T02:27:09-04:00",
+  "sourceSubject": "windows half commit",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md"
+  ]
+}

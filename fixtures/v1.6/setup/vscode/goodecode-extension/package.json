@@ -1,0 +1,140 @@
+{
+  "name": "goodecode",
+  "displayName": "Goodecode by BanSextus",
+  "description": "Language support for Goodecode, the Python-first native Goodebot workflow with PROS-compatible export targets.",
+  "version": "0.0.1",
+  "publisher": "bansextus",
+  "author": {
+    "name": "BanSextus"
+  },
+  "license": "UNLICENSED",
+  "icon": "media/goodecode-icon.png",
+  "preview": false,
+  "galleryBanner": {
+    "color": "#132234",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/Bansextus/Goodebot",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bansextus/Goodebot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Bansextus/Goodebot/issues"
+  },
+  "qna": "https://github.com/Bansextus/Goodebot/discussions",
+  "main": "./extension.js",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "activationEvents": [
+    "onView:goodecode.sidebar",
+    "onCommand:goodecode.refreshSidebar",
+    "onCommand:goodecode.installGoodebot",
+    "onCommand:goodecode.openGoodebot",
+    "onCommand:goodecode.openGoodebotDownload",
+    "onCommand:goodecode.openWorkspaceFolder",
+    "onCommand:goodecode.createStarterFiles"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Other"
+  ],
+  "keywords": [
+    "goodebot",
+    "goodecode",
+    "pros",
+    "robotics",
+    "vex",
+    "python"
+  ],
+  "scripts": {
+    "package": "npx @vscode/vsce package",
+    "publish:patch": "npx @vscode/vsce publish patch",
+    "publish:minor": "npx @vscode/vsce publish minor"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "goodecode.refreshSidebar",
+        "title": "Goodecode: Refresh Sidebar",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "goodecode.installGoodebot",
+        "title": "Goodecode: Install Goodebot"
+      },
+      {
+        "command": "goodecode.openGoodebot",
+        "title": "Goodecode: Open Goodebot"
+      },
+      {
+        "command": "goodecode.openGoodebotDownload",
+        "title": "Goodecode: Open Goodebot Download"
+      },
+      {
+        "command": "goodecode.openWorkspaceFolder",
+        "title": "Goodecode: Reveal Workspace Folder"
+      },
+      {
+        "command": "goodecode.createStarterFiles",
+        "title": "Goodecode: Create Starter Files"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "goodecode",
+          "title": "Goodecode",
+          "icon": "media/goodecode-icon.png"
+        }
+      ]
+    },
+    "views": {
+      "goodecode": [
+        {
+          "type": "webview",
+          "id": "goodecode.sidebar",
+          "name": "Goodecode"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "goodecode.refreshSidebar",
+          "when": "view == goodecode.sidebar",
+          "group": "navigation"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "goodecode",
+        "aliases": [
+          "Goodecode",
+          "goodecode"
+        ],
+        "extensions": [
+          ".goode.py",
+          ".goodecode"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "goodecode",
+        "scopeName": "source.goodecode",
+        "path": "./syntaxes/goodecode.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "goodecode",
+        "path": "./snippets/goodecode.json"
+      }
+    ]
+  }
+}

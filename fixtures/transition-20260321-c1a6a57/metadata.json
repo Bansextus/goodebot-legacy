@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-c1a6a57",
+  "sourceRef": "c1a6a57055a51a0455b9ed59c046abc1c9d29af2",
+  "sourceCommit": "c1a6a57055a51a0455b9ed59c046abc1c9d29af2",
+  "sourceDate": "2026-03-21T19:16:38-04:00",
+  "sourceSubject": "v1.14 - installer preview launch and scaffold repair",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

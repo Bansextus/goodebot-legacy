@@ -1,0 +1,12 @@
+{
+  "legacyVersion": "transition-20260305-a879a48",
+  "sourceRef": "a879a4819c52d0a82a292a33479343acdb3aaf0b",
+  "sourceCommit": "a879a4819c52d0a82a292a33479343acdb3aaf0b",
+  "sourceDate": "2026-03-05T09:34:32-05:00",
+  "sourceSubject": "Initial Goodebot workspace",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md"
+  ]
+}

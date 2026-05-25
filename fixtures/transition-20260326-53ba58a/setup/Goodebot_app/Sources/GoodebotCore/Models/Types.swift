@@ -1,0 +1,1308 @@
+import Foundation
+
+public enum GoodebotDefaults {
+    public static let ejectDurationMs: Int = 500
+}
+ 
+public enum AppSection: String, CaseIterable, Identifiable, Codable {
+    case home = "Home"
+    case personalization = "Personilization"
+    case repository = "Workspace"
+    case portMap = "Hardware"
+    case controllerMapping = "Controls"
+    case blueprintCoder = "Goodecode"
+    case digitalTwin = "Simulate"
+    case buildUpload = "Deploy"
+    case diagnostics = "Diagnostics"
+    case settings = "Settings"
+    case autonField = "Auton Slots"
+
+    public var id: String { rawValue }
+
+    public var symbolName: String {
+        switch self {
+        case .home:
+            return "house.fill"
+        case .personalization:
+            return "slider.horizontal.3"
+        case .repository:
+            return "folder.badge.gearshape"
+        case .portMap:
+            return "cpu.fill"
+        case .controllerMapping:
+            return "gamecontroller.fill"
+        case .blueprintCoder:
+            return "square.stack.3d.up.fill"
+        case .digitalTwin:
+            return "display.2"
+        case .buildUpload:
+            return "arrow.up.circle.fill"
+        case .diagnostics:
+            return "stethoscope"
+        case .settings:
+            return "gearshape.fill"
+        case .autonField:
+            return "map.fill"
+        }
+    }
+
+    public var flowTitle: String {
+        switch self {
+        case .home:
+            return "1. Home"
+        case .personalization:
+            return "2. Personilization"
+        case .repository:
+            return "3. Repository"
+        case .portMap:
+            return "4. Port Map"
+        case .controllerMapping:
+            return "5. Controls"
+        case .digitalTwin:
+            return "6. Simulate"
+        case .buildUpload:
+            return "7. Deploy"
+        case .diagnostics:
+            return "8. Diagnostics"
+        case .settings:
+            return "9. Settings"
+        case .blueprintCoder:
+            return "10. Goodecode"
+        case .autonField:
+            return "11. Auton Slots"
+        }
+    }
+
+    public var shortTitle: String {
+        switch self {
+        case .home:
+            return "Home"
+        case .personalization:
+            return "Personilization"
+        case .repository:
+            return "Workspace"
+        case .portMap:
+            return "Hardware"
+        case .controllerMapping:
+            return "Controls"
+        case .blueprintCoder:
+            return "Goodecode"
+        case .digitalTwin:
+            return "Simulate"
+        case .buildUpload:
+            return "Deploy"
+        case .diagnostics:
+            return "Diagnostics"
+        case .settings:
+            return "Settings"
+        case .autonField:
+            return "Auton Slots"
+        }
+    }
+
+    public var stepNumber: Int {
+        switch self {
+        case .home:
+            return 1
+        case .personalization:
+            return 2
+        case .repository:
+            return 3
+        case .portMap:
+            return 4
+        case .controllerMapping:
+            return 5
+        case .digitalTwin:
+            return 6
+        case .buildUpload:
+            return 7
+        case .diagnostics:
+            return 8
+        case .settings:
+            return 9
+        case .blueprintCoder:
+            return 10
+        case .autonField:
+            return 11
+        }
+    }
+
+    public var detail: String {
+        switch self {
+        case .home:
+            return "Project status and summary."
+        case .personalization:
+            return "Review exactly what Goodebot inferred, stored, and syncs to SD."
+        case .repository:
+            return "Create, import, and manage the workspace."
+        case .portMap:
+            return "Assign ports, brains, and device roles."
+        case .controllerMapping:
+            return "Tune drive profiles and button bindings."
+        case .blueprintCoder:
+            return "Edit the workspace as visual blueprint blocks and screen layouts."
+        case .digitalTwin:
+            return "Simulate hardware and inspect behavior."
+        case .buildUpload:
+            return "Build, archive, upload, and inspect deploy output."
+        case .diagnostics:
+            return "Advanced checks, raw logs, and recovery tools."
+        case .settings:
+            return "Theme, preferences, tooling."
+        case .autonField:
+            return "Preview and manage the four PROS-aligned auton slots on the full field."
+        }
+    }
+
+    public static var flowOrder: [AppSection] {
+        [
+            .home,
+            .personalization,
+            .repository,
+            .portMap,
+            .controllerMapping,
+            .digitalTwin,
+            .buildUpload,
+            .diagnostics,
+            .settings,
+            .blueprintCoder,
+            .autonField
+        ]
+    }
+}
+
+public struct ProsProject: Identifiable, Codable, Hashable {
+    public var id: String { relativePath }
+    public var name: String
+    public var relativePath: String
+    public var slot: Int
+}
+
+public enum ProsDetectedMotorRole: String {
+    case driveLeft = "Drive Left"
+    case driveRight = "Drive Right"
+    case drive = "Drive"
+    case intake = "Intake"
+    case outake = "Outtake"
+    case other = "Other"
+}
+
+public struct ProsDetectedMotor: Identifiable {
+    public var id: String {
+        "\(sourcePath):\(line):\(name):\(portValue.signed())"
+    }
+
+    public var name: String
+    public var portValue: PortValue
+    public var role: ProsDetectedMotorRole
+    public var sourcePath: String
+    public var line: Int
+
+    public init(
+        name: String,
+        portValue: PortValue,
+        role: ProsDetectedMotorRole,
+        sourcePath: String,
+        line: Int
+    ) {
+        self.name = name
+        self.portValue = portValue
+        self.role = role
+        self.sourcePath = sourcePath
+        self.line = line
+    }
+}
+
+public struct ProsDetectedPneumatic: Identifiable {
+    public var id: String {
+        "\(sourcePath):\(line):\(name):\(bank.rawValue)"
+    }
+
+    public var name: String
+    public var bank: GoodebotPneumaticPort
+    public var sourcePath: String
+    public var line: Int
+
+    public init(
+        name: String,
+        bank: GoodebotPneumaticPort,
+        sourcePath: String,
+        line: Int
+    ) {
+        self.name = name
+        self.bank = bank
+        self.sourcePath = sourcePath
+        self.line = line
+    }
+}
+
+public enum GoodebotWorkspaceMode: String, Codable {
+    case none
+    case importedEZTemplate
+    case createdInWizard
+}
+
+public enum GoodebotDeviceType: String, CaseIterable, Identifiable {
+    case none = "None"
+    case motor = "Motor"
+    case sensor = "Sensor"
+    case pneumatic = "Pneumatic"
+
+    public var id: String { rawValue }
+
+    public static var smartPortCases: [GoodebotDeviceType] {
+        [.none, .motor, .sensor]
+    }
+}
+
+public enum GoodebotPneumaticPort: String, CaseIterable, Identifiable, Codable {
+    case a = "A"
+    case b = "B"
+    case c = "C"
+    case d = "D"
+    case e = "E"
+    case f = "F"
+    case g = "G"
+    case h = "H"
+
+    public var id: String { rawValue }
+
+    public static func normalized(_ ports: [GoodebotPneumaticPort]) -> [GoodebotPneumaticPort] {
+        var seen = Set<GoodebotPneumaticPort>()
+        return ports.filter { seen.insert($0).inserted }.prefix(allCases.count).map { $0 }
+    }
+
+    public static func from(string: String) -> GoodebotPneumaticPort? {
+        GoodebotPneumaticPort(rawValue: string.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+    }
+}
+
+public enum GoodebotADIPort: String, CaseIterable, Identifiable, Hashable, Codable {
+    case a = "A"
+    case b = "B"
+    case c = "C"
+    case d = "D"
+    case e = "E"
+    case f = "F"
+    case g = "G"
+    case h = "H"
+
+    public var id: String { rawValue }
+
+    public static func from(string: String) -> GoodebotADIPort? {
+        GoodebotADIPort(rawValue: string.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+    }
+}
+
+public struct GoodebotADILink: Identifiable, Hashable, Codable {
+    public var sourcePort: GoodebotADIPort
+    public var targetProjectRelativePath: String
+    public var targetPort: GoodebotADIPort
+
+    public var id: String {
+        "\(sourcePort.rawValue)->\(targetProjectRelativePath)->\(targetPort.rawValue)"
+    }
+
+    public init(sourcePort: GoodebotADIPort, targetProjectRelativePath: String, targetPort: GoodebotADIPort) {
+        self.sourcePort = sourcePort
+        self.targetProjectRelativePath = targetProjectRelativePath
+        self.targetPort = targetPort
+    }
+
+    public static func normalized(_ links: [GoodebotADILink]) -> [GoodebotADILink] {
+        var seen = Set<String>()
+        return links
+            .filter { !$0.targetProjectRelativePath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { lhs, rhs in
+                if lhs.sourcePort.rawValue != rhs.sourcePort.rawValue {
+                    return lhs.sourcePort.rawValue < rhs.sourcePort.rawValue
+                }
+                if lhs.targetProjectRelativePath != rhs.targetProjectRelativePath {
+                    return lhs.targetProjectRelativePath.localizedCaseInsensitiveCompare(rhs.targetProjectRelativePath) == .orderedAscending
+                }
+                return lhs.targetPort.rawValue < rhs.targetPort.rawValue
+            }
+    }
+}
+
+public enum GoodebotMotorGroup: String, CaseIterable, Identifiable {
+    case drive = "Drive"
+    case intake = "Intake"
+    case outake = "Outake"
+    case eject = "Eject"
+    case other = "Other"
+
+    public var id: String { rawValue }
+}
+
+public struct GoodebotPortConfig: Identifiable, Hashable {
+    public var port: Int
+    public var deviceType: GoodebotDeviceType
+    public var reversed: Bool
+    public var power: Int
+    public var group: GoodebotMotorGroup
+
+    public var id: Int { port }
+
+    public static func defaults(port: Int) -> GoodebotPortConfig {
+        let defaultGroup: GoodebotMotorGroup = (port <= 10) ? .drive : .other
+        return GoodebotPortConfig(
+            port: port,
+            deviceType: .none,
+            reversed: false,
+            power: 100,
+            group: defaultGroup
+        )
+    }
+}
+
+public struct GoodebotModuleSelection {
+    public var includeAutonPlanner: Bool = false
+    public var includeImageSelector: Bool = false
+    public var includePortDiagnostics: Bool = false
+
+    public init(
+        includeAutonPlanner: Bool = false,
+        includeImageSelector: Bool = false,
+        includePortDiagnostics: Bool = false
+    ) {
+        self.includeAutonPlanner = includeAutonPlanner
+        self.includeImageSelector = includeImageSelector
+        self.includePortDiagnostics = includePortDiagnostics
+    }
+}
+
+public enum GoodebotScreenButtonActionKind: String, CaseIterable, Identifiable {
+    case runBlueprintAction = "Run Action"
+    case runAutonSlot = "Run Auton Slot"
+    case selectAutonSlot = "Select Auton Slot"
+    case saveSelectedSlot = "Save Selected Slot"
+    case clearSelectedSlot = "Clear Selected Slot"
+    case showImage = "Show Image"
+    case setSplashImage = "Set Splash Image"
+    case setAutonImage = "Set Auton Image"
+    case setDriverImage = "Set Driver Image"
+    case openPage = "Open Page"
+    case toggleCompetition = "Toggle Competition"
+    case toggleRecording = "Toggle Recording"
+    case customFunction = "Custom Function"
+
+    public var id: String { rawValue }
+}
+
+public enum GoodebotScreenCodeBlockKind: String, CaseIterable, Identifiable {
+    case runBlueprintAction = "Run Action"
+    case runAutonSlot = "Run Auton Slot"
+    case runSelectedAutonSlot = "Run Selected Slot"
+    case selectAutonSlot = "Select Auton Slot"
+    case saveSelectedSlot = "Save Selected Slot"
+    case clearSelectedSlot = "Clear Selected Slot"
+    case showImage = "Show Image"
+    case setSplashImage = "Set Splash Image"
+    case setAutonImage = "Set Auton Image"
+    case setDriverImage = "Set Driver Image"
+    case openPage = "Open Page"
+    case setStatusLine = "Set Status Line"
+    case setLcdLine = "Set LCD Line"
+    case waitMilliseconds = "Wait"
+    case toggleCompetition = "Toggle Competition"
+    case toggleRecording = "Toggle Recording"
+    case startRecording = "Start Recording"
+    case stopRecording = "Stop Recording"
+    case customFunction = "Custom Function"
+    case rawCpp = "Custom C++"
+
+    public var id: String { rawValue }
+}
+
+public enum GoodebotScreenPage: String, CaseIterable, Identifiable, Codable {
+    case home = "Home"
+    case autonSelector = "Auton Selector"
+    case autonPlanner = "Auton Planner"
+    case imageSelector = "Image Selector"
+    case portDiagnostics = "Port Diagnostics"
+
+    public var id: String { rawValue }
+}
+
+public enum GoodebotProjectRole: String, Codable, CaseIterable, Identifiable {
+    case primaryRuntime = "Primary Runtime"
+    case leftDrive = "Left Drive"
+    case rightDrive = "Right Drive"
+    case eject = "Eject"
+    case autonPlanner = "Auton Planner"
+    case imageSelector = "Image Selector"
+    case portDiagnostics = "Port Diagnostics"
+    case utility = "Utility"
+
+    public var id: String { rawValue }
+
+    public var detail: String {
+        switch self {
+        case .primaryRuntime:
+            return "Main driver-control project."
+        case .leftDrive:
+            return "Multi-brain left-drive project."
+        case .rightDrive:
+            return "Multi-brain right-drive project."
+        case .eject:
+            return "Multi-brain mechanism project."
+        case .autonPlanner:
+            return "Autonomous planning utility project."
+        case .imageSelector:
+            return "Image-selection utility project."
+        case .portDiagnostics:
+            return "Port-diagnostics utility project."
+        case .utility:
+            return "General imported or support project."
+        }
+    }
+}
+
+public struct GoodebotProjectPersonalization: Identifiable, Codable {
+    public var relativePath: String
+    public var displayName: String
+    public var slot: Int
+    public var role: GoodebotProjectRole
+    public var capabilities: GoodebotWorkspaceCapabilities
+    public var supportedControllerPrograms: [ControllerMappingProgram]
+    public var supportedScreenPages: [GoodebotScreenPage]
+    public var supportsBlueprintEditing: Bool
+    public var supportsAutonSlots: Bool
+    public var preferredAutonStorage: Bool
+    public var sourceKind: String
+
+    public var id: String { relativePath }
+
+    public init(
+        relativePath: String,
+        displayName: String,
+        slot: Int,
+        role: GoodebotProjectRole,
+        capabilities: GoodebotWorkspaceCapabilities,
+        supportedControllerPrograms: [ControllerMappingProgram],
+        supportedScreenPages: [GoodebotScreenPage],
+        supportsBlueprintEditing: Bool,
+        supportsAutonSlots: Bool,
+        preferredAutonStorage: Bool,
+        sourceKind: String
+    ) {
+        self.relativePath = relativePath
+        self.displayName = displayName
+        self.slot = slot
+        self.role = role
+        self.capabilities = capabilities
+        self.supportedControllerPrograms = supportedControllerPrograms
+        self.supportedScreenPages = supportedScreenPages
+        self.supportsBlueprintEditing = supportsBlueprintEditing
+        self.supportsAutonSlots = supportsAutonSlots
+        self.preferredAutonStorage = preferredAutonStorage
+        self.sourceKind = sourceKind
+    }
+}
+
+public struct GoodebotWorkspacePersonalization: Codable {
+    public var workspaceName: String
+    public var workspaceMode: GoodebotWorkspaceMode
+    public var gameProfile: GoodebotWorkspaceGameProfile
+    public var updatedAtISO8601: String
+    public var visibleSections: [AppSection]
+    public var availableControllerPrograms: [ControllerMappingProgram]
+    public var projects: [GoodebotProjectPersonalization]
+
+    public init(
+        workspaceName: String,
+        workspaceMode: GoodebotWorkspaceMode,
+        gameProfile: GoodebotWorkspaceGameProfile,
+        updatedAtISO8601: String,
+        visibleSections: [AppSection],
+        availableControllerPrograms: [ControllerMappingProgram],
+        projects: [GoodebotProjectPersonalization]
+    ) {
+        self.workspaceName = workspaceName
+        self.workspaceMode = workspaceMode
+        self.gameProfile = gameProfile
+        self.updatedAtISO8601 = updatedAtISO8601
+        self.visibleSections = visibleSections
+        self.availableControllerPrograms = availableControllerPrograms
+        self.projects = projects
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case workspaceName
+        case workspaceMode
+        case gameProfile
+        case updatedAtISO8601
+        case visibleSections
+        case availableControllerPrograms
+        case projects
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        workspaceName = try container.decode(String.self, forKey: .workspaceName)
+        workspaceMode = try container.decode(GoodebotWorkspaceMode.self, forKey: .workspaceMode)
+        gameProfile = try container.decodeIfPresent(GoodebotWorkspaceGameProfile.self, forKey: .gameProfile) ?? .genericV5
+        updatedAtISO8601 = try container.decode(String.self, forKey: .updatedAtISO8601)
+        visibleSections = try container.decode([AppSection].self, forKey: .visibleSections)
+        availableControllerPrograms = try container.decode([ControllerMappingProgram].self, forKey: .availableControllerPrograms)
+        projects = try container.decode([GoodebotProjectPersonalization].self, forKey: .projects)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(workspaceName, forKey: .workspaceName)
+        try container.encode(workspaceMode, forKey: .workspaceMode)
+        try container.encode(gameProfile, forKey: .gameProfile)
+        try container.encode(updatedAtISO8601, forKey: .updatedAtISO8601)
+        try container.encode(visibleSections, forKey: .visibleSections)
+        try container.encode(availableControllerPrograms, forKey: .availableControllerPrograms)
+        try container.encode(projects, forKey: .projects)
+    }
+}
+
+public struct GoodebotWorkspaceGameProfile: Codable, Equatable {
+    public var id: String
+    public var displayName: String
+    public var fieldPresetID: String
+
+    public init(id: String, displayName: String, fieldPresetID: String) {
+        self.id = id
+        self.displayName = displayName
+        self.fieldPresetID = fieldPresetID
+    }
+
+    public static let genericV5 = GoodebotWorkspaceGameProfile(
+        id: "vex-v5-current",
+        displayName: "Current VEX V5 Game",
+        fieldPresetID: "vex-v5-current"
+    )
+}
+
+public enum GoodebotSetupMode: String, CaseIterable, Identifiable {
+    case standard = "Standard"
+    case multiBrain = "Multi-Brain"
+
+    public var id: String { rawValue }
+}
+
+public enum GoodebotRuntime: String, CaseIterable, Identifiable {
+    case goodebot = "Tahera Runtime"
+    case ezTemplate = "EZ-Template"
+
+    public var id: String { rawValue }
+
+    public init?(storedValue: String) {
+        let normalized = storedValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch normalized {
+        case "goodebot", "tahera runtime":
+            self = .goodebot
+        case "ez-template", "eztemplate":
+            self = .ezTemplate
+        default:
+            return nil
+        }
+    }
+}
+
+public enum GoodebotBuildFlavor: String, CaseIterable, Identifiable {
+    case developer = "Developer"
+    case release = "Release"
+
+    public var id: String { rawValue }
+
+    public var filePrefix: String {
+        switch self {
+        case .developer:
+            return "developer"
+        case .release:
+            return "release"
+        }
+    }
+
+    public var displayDescription: String {
+        switch self {
+        case .developer:
+            return "Fast iteration build for testing and tuning."
+        case .release:
+            return "Promoted build for archiving, sharing, and deployment history."
+        }
+    }
+}
+
+public struct GoodebotBuildArchiveEntry: Identifiable {
+    public let id: String
+    public let fileName: String
+    public let path: String
+    public let modifiedText: String
+
+    public init(id: String, fileName: String, path: String, modifiedText: String) {
+        self.id = id
+        self.fileName = fileName
+        self.path = path
+        self.modifiedText = modifiedText
+    }
+}
+
+public struct GoodebotOperatorButtonBlueprint: Identifiable {
+    public var id: UUID
+    public var title: String
+    public var actionKind: GoodebotScreenButtonActionKind
+    public var action: GoodebotBlueprintAutonAction
+    public var value: Double
+    public var argument: String
+    public var positionX: Double
+    public var positionY: Double
+    public var width: Double
+    public var height: Double
+    public var tintHex: String
+    public var blocks: [GoodebotScreenCodeBlock]
+
+    public init(
+        id: UUID = UUID(),
+        title: String,
+        actionKind: GoodebotScreenButtonActionKind = .runBlueprintAction,
+        action: GoodebotBlueprintAutonAction,
+        value: Double,
+        argument: String = "",
+        positionX: Double = 0.20,
+        positionY: Double = 0.20,
+        width: Double = 0.26,
+        height: Double = 0.16,
+        tintHex: String = "",
+        blocks: [GoodebotScreenCodeBlock] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.actionKind = actionKind
+        self.action = action
+        self.value = value
+        self.argument = argument
+        self.positionX = positionX
+        self.positionY = positionY
+        self.width = width
+        self.height = height
+        self.tintHex = tintHex
+        self.blocks = blocks
+    }
+}
+
+public struct GoodebotScreenCodeBlock: Identifiable {
+    public var id: UUID
+    public var kind: GoodebotScreenCodeBlockKind
+    public var action: GoodebotBlueprintAutonAction
+    public var value: Double
+    public var argument: String
+
+    public init(
+        id: UUID = UUID(),
+        kind: GoodebotScreenCodeBlockKind,
+        action: GoodebotBlueprintAutonAction = .wait,
+        value: Double = 0,
+        argument: String = ""
+    ) {
+        self.id = id
+        self.kind = kind
+        self.action = action
+        self.value = value
+        self.argument = argument
+    }
+}
+
+public struct GoodebotWorkspaceBlueprint {
+    public var workspaceName: String
+    public var gameProfile: GoodebotWorkspaceGameProfile
+    public var ports: [GoodebotPortConfig]
+    public var pneumaticBanks: [GoodebotPneumaticPort]
+    public var modules: GoodebotModuleSelection
+    public var setupMode: GoodebotSetupMode
+    public var multiBrainCount: Int
+    public var runtime: GoodebotRuntime
+    public var imuPort: Int
+    public var driveMode: DriveControlMode
+    public var driveInverted: Bool
+    public var driveLeftPorts: [Int]
+    public var driveRightPorts: [Int]
+    public var controllerMapping: [ControllerAction: ControllerButton]
+    public var autonSequence: [GoodebotBlueprintAutonStep]
+    public var operatorButtons: [GoodebotOperatorButtonBlueprint]
+
+    public init(
+        workspaceName: String,
+        gameProfile: GoodebotWorkspaceGameProfile = .genericV5,
+        ports: [GoodebotPortConfig],
+        pneumaticBanks: [GoodebotPneumaticPort] = [],
+        modules: GoodebotModuleSelection,
+        setupMode: GoodebotSetupMode,
+        multiBrainCount: Int,
+        runtime: GoodebotRuntime,
+        imuPort: Int,
+        driveMode: DriveControlMode,
+        driveInverted: Bool,
+        driveLeftPorts: [Int] = [],
+        driveRightPorts: [Int] = [],
+        controllerMapping: [ControllerAction: ControllerButton],
+        autonSequence: [GoodebotBlueprintAutonStep],
+        operatorButtons: [GoodebotOperatorButtonBlueprint] = []
+    ) {
+        self.workspaceName = workspaceName
+        self.gameProfile = gameProfile
+        self.ports = ports
+        self.pneumaticBanks = GoodebotPneumaticPort.normalized(pneumaticBanks)
+        self.modules = modules
+        self.setupMode = setupMode
+        self.multiBrainCount = multiBrainCount
+        self.runtime = runtime
+        self.imuPort = imuPort
+        self.driveMode = driveMode
+        self.driveInverted = driveInverted
+        self.driveLeftPorts = driveLeftPorts
+        self.driveRightPorts = driveRightPorts
+        self.controllerMapping = controllerMapping
+        self.autonSequence = autonSequence
+        self.operatorButtons = operatorButtons
+    }
+}
+
+public struct GoodebotBlueprintAutonStep: Identifiable {
+    public let id: UUID
+    public var action: GoodebotBlueprintAutonAction
+    public var driveDistanceInches: Double
+    public var motorSpeed: Int
+    public var turnDegrees: Double
+    public var mechanismDurationMs: Int
+    public var waitDurationMs: Int
+
+    public init(
+        id: UUID = UUID(),
+        action: GoodebotBlueprintAutonAction,
+        driveDistanceInches: Double = 24,
+        motorSpeed: Int = 90,
+        turnDegrees: Double = 90,
+        mechanismDurationMs: Int = 320,
+        waitDurationMs: Int = 350
+    ) {
+        self.id = id
+        self.action = action
+        self.driveDistanceInches = driveDistanceInches
+        self.motorSpeed = motorSpeed
+        self.turnDegrees = turnDegrees
+        self.mechanismDurationMs = mechanismDurationMs
+        self.waitDurationMs = waitDurationMs
+    }
+}
+
+public struct PortValue: Codable, Hashable {
+    public var value: Int
+    public var reversed: Bool
+
+    public init(value: Int, reversed: Bool) {
+        self.value = value
+        self.reversed = reversed
+    }
+
+    public func signed() -> Int {
+        reversed ? -abs(value) : abs(value)
+    }
+}
+
+public struct PortMap: Codable {
+    public var leftOuter1 = PortValue(value: 6, reversed: true)
+    public var leftOuter2 = PortValue(value: 1, reversed: true)
+    public var leftMiddle = PortValue(value: 2, reversed: true)
+    public var rightOuter1 = PortValue(value: 9, reversed: false)
+    public var rightOuter2 = PortValue(value: 8, reversed: false)
+    public var rightMiddle = PortValue(value: 5, reversed: false)
+    public var intakeLeft = PortValue(value: 13, reversed: false)
+    public var intakeRight = PortValue(value: 12, reversed: false)
+    public var eject = PortValue(value: 0, reversed: false)
+    public var pneumatic = PortValue(value: 0, reversed: false)
+    public var pneumaticBanks: [GoodebotPneumaticPort] = []
+    public var adiLinks: [GoodebotADILink] = []
+    public var imu = 11
+
+    public init() {}
+
+    public var effectiveEject: PortValue {
+        eject.value == 0 ? intakeRight : eject
+    }
+
+    public var resolvedPneumaticBanks: [GoodebotPneumaticPort] {
+        let normalizedBanks = GoodebotPneumaticPort.normalized(pneumaticBanks)
+        if !normalizedBanks.isEmpty {
+            return normalizedBanks
+        }
+        if pneumatic.value > 0 {
+            return [.a]
+        }
+        return []
+    }
+
+    public var resolvedADILinks: [GoodebotADILink] {
+        GoodebotADILink.normalized(adiLinks)
+    }
+
+    public var leftDriveValues: [PortValue] {
+        [leftOuter1, leftOuter2, leftMiddle]
+    }
+
+    public var rightDriveValues: [PortValue] {
+        [rightOuter1, rightOuter2, rightMiddle]
+    }
+
+    public var hasAnyConfiguredDevice: Bool {
+        leftDriveValues.contains(where: { $0.value > 0 })
+            || rightDriveValues.contains(where: { $0.value > 0 })
+            || intakeLeft.value > 0
+            || intakeRight.value > 0
+            || eject.value > 0
+            || !resolvedPneumaticBanks.isEmpty
+            || !resolvedADILinks.isEmpty
+            || imu > 0
+    }
+}
+
+public struct GoodebotWorkspaceCapabilities: Codable {
+    public var leftDriveCount: Int
+    public var rightDriveCount: Int
+    public var genericDriveCount: Int
+    public var intakeCount: Int
+    public var outakeCount: Int
+    public var ejectCount: Int
+    public var pneumaticBankCount: Int
+    public var imuCount: Int
+    public var adiLinkCount: Int
+    public var multiBrainProjectCount: Int
+
+    public init(
+        leftDriveCount: Int = 0,
+        rightDriveCount: Int = 0,
+        genericDriveCount: Int = 0,
+        intakeCount: Int = 0,
+        outakeCount: Int = 0,
+        ejectCount: Int = 0,
+        pneumaticBankCount: Int = 0,
+        imuCount: Int = 0,
+        adiLinkCount: Int = 0,
+        multiBrainProjectCount: Int = 1
+    ) {
+        self.leftDriveCount = leftDriveCount
+        self.rightDriveCount = rightDriveCount
+        self.genericDriveCount = genericDriveCount
+        self.intakeCount = intakeCount
+        self.outakeCount = outakeCount
+        self.ejectCount = ejectCount
+        self.pneumaticBankCount = pneumaticBankCount
+        self.imuCount = imuCount
+        self.adiLinkCount = adiLinkCount
+        self.multiBrainProjectCount = multiBrainProjectCount
+    }
+
+    public init(
+        ports: [GoodebotPortConfig],
+        pneumaticBanks: [GoodebotPneumaticPort] = [],
+        imuPort: Int = 0,
+        multiBrainProjectCount: Int = 1
+    ) {
+        let motorPorts = ports.filter { $0.deviceType == .motor }
+        let driveMotors = motorPorts.filter { $0.group == .drive }
+
+        self.init(
+            leftDriveCount: 0,
+            rightDriveCount: 0,
+            genericDriveCount: driveMotors.count,
+            intakeCount: motorPorts.filter { $0.group == .intake }.count,
+            outakeCount: motorPorts.filter { $0.group == .outake }.count,
+            ejectCount: motorPorts.filter { $0.group == .eject }.count,
+            pneumaticBankCount: pneumaticBanks.count,
+            imuCount: max(imuPort > 0 ? 1 : 0, ports.contains(where: { $0.deviceType == .sensor }) ? 1 : 0),
+            adiLinkCount: 0,
+            multiBrainProjectCount: multiBrainProjectCount
+        )
+    }
+
+    public var hasDrive: Bool {
+        leftDriveCount + rightDriveCount + genericDriveCount > 0
+    }
+
+    public var hasIntake: Bool {
+        intakeCount > 0
+    }
+
+    public var hasOutake: Bool {
+        outakeCount > 0
+    }
+
+    public var hasEject: Bool {
+        ejectCount > 0
+    }
+
+    public var hasPneumatics: Bool {
+        pneumaticBankCount > 0
+    }
+
+    public var hasIMU: Bool {
+        imuCount > 0
+    }
+
+    public var hasADILinks: Bool {
+        adiLinkCount > 0
+    }
+
+    public var isMultiBrain: Bool {
+        multiBrainProjectCount > 1
+    }
+
+    public var effectiveDriveMotorCount: Int {
+        let explicit = leftDriveCount + rightDriveCount
+        if explicit > 0 {
+            return explicit
+        }
+        return genericDriveCount
+    }
+
+    public var suggestedLeftDriveSlots: Int {
+        if leftDriveCount > 0 || rightDriveCount > 0 {
+            return min(3, leftDriveCount)
+        }
+        let fallback = (genericDriveCount + 1) / 2
+        return min(3, fallback)
+    }
+
+    public var suggestedRightDriveSlots: Int {
+        if leftDriveCount > 0 || rightDriveCount > 0 {
+            return min(3, rightDriveCount)
+        }
+        let fallback = genericDriveCount / 2
+        return min(3, fallback)
+    }
+
+    public var driveProfile: GoodebotDriveProfile {
+        GoodebotDriveProfile(capabilities: self)
+    }
+
+    public mutating func merge(_ other: GoodebotWorkspaceCapabilities) {
+        leftDriveCount += other.leftDriveCount
+        rightDriveCount += other.rightDriveCount
+        genericDriveCount += other.genericDriveCount
+        intakeCount += other.intakeCount
+        outakeCount += other.outakeCount
+        ejectCount += other.ejectCount
+        pneumaticBankCount += other.pneumaticBankCount
+        imuCount += other.imuCount
+        adiLinkCount += other.adiLinkCount
+        multiBrainProjectCount = max(multiBrainProjectCount, other.multiBrainProjectCount)
+    }
+
+    public func supports(_ action: ControllerAction) -> Bool {
+        switch action {
+        case .intakeIn, .intakeOut:
+            return hasIntake
+        case .outakeOut, .outakeIn:
+            return hasOutake
+        case .ejecting:
+            return hasEject
+        case .sixWheelOn, .sixWheelOff:
+            return hasDrive
+        }
+    }
+
+    public func supports(_ action: PlannerControllerAction) -> Bool {
+        switch action {
+        case .intakeIn, .intakeOut:
+            return hasIntake
+        case .outakeOut, .outakeIn:
+            return hasOutake
+        case .recordStart, .recordSave, .saveSlot, .compToggle, .clearSlot, .playSlot, .nextSlot:
+            return true
+        }
+    }
+
+    public func supports(_ action: GoodebotBlueprintAutonAction) -> Bool {
+        switch action {
+        case .driveForward, .driveBackward, .turnLeft, .turnRight:
+            return hasDrive
+        case .intakeIn, .intakeOut:
+            return hasIntake
+        case .outakeOut, .outakeIn:
+            return hasOutake
+        case .ejecting:
+            return hasEject
+        case .pneumaticOn, .pneumaticOff:
+            return hasPneumatics
+        case .wait:
+            return true
+        }
+    }
+}
+
+public struct GoodebotDriveProfile: Codable {
+    public var trackWidthInches: Double
+    public var maxSpeedInchesPerSecond: Double
+    public var bodyWidthInches: Double
+    public var bodyLengthInches: Double
+    public var collisionRadiusInches: Double
+    public var intakeReachInches: Double
+    public var outtakeReachInches: Double
+    public var intakePickupRangeInches: Double
+    public var outtakeScoreRangeInches: Double
+
+    public init(
+        trackWidthInches: Double,
+        maxSpeedInchesPerSecond: Double,
+        bodyWidthInches: Double,
+        bodyLengthInches: Double,
+        collisionRadiusInches: Double,
+        intakeReachInches: Double,
+        outtakeReachInches: Double,
+        intakePickupRangeInches: Double,
+        outtakeScoreRangeInches: Double
+    ) {
+        self.trackWidthInches = trackWidthInches
+        self.maxSpeedInchesPerSecond = maxSpeedInchesPerSecond
+        self.bodyWidthInches = bodyWidthInches
+        self.bodyLengthInches = bodyLengthInches
+        self.collisionRadiusInches = collisionRadiusInches
+        self.intakeReachInches = intakeReachInches
+        self.outtakeReachInches = outtakeReachInches
+        self.intakePickupRangeInches = intakePickupRangeInches
+        self.outtakeScoreRangeInches = outtakeScoreRangeInches
+    }
+
+    public init(capabilities: GoodebotWorkspaceCapabilities) {
+        let driveMotorCount = max(2, capabilities.effectiveDriveMotorCount)
+        let multiBrainBonus = capabilities.isMultiBrain ? 1.1 : 0.0
+        let trackWidth = min(15.0, 10.2 + (Double(driveMotorCount) * 0.55) + multiBrainBonus)
+        let bodyWidth = min(18.0, trackWidth + 2.6 + (capabilities.isMultiBrain ? 0.6 : 0.0))
+        let bodyLength = min(18.5, 11.2 + (Double(driveMotorCount) * 0.35) + (capabilities.hasIntake ? 0.7 : 0.0))
+        let maxSpeed = min(74.0, max(42.0, 46.0 + (Double(driveMotorCount) * 3.2) - (capabilities.isMultiBrain ? 2.0 : 0.0)))
+        let intakeReach = max(4.8, min(7.4, (bodyLength / 2.0) - 0.9 + (capabilities.hasIntake ? 0.5 : 0.0)))
+        let outtakeReach = max(4.6, min(7.0, (bodyLength / 2.0) - 1.0 + ((capabilities.hasOutake || capabilities.hasEject) ? 0.4 : 0.0)))
+        let collisionRadius = max(5.4, min(8.2, max(bodyWidth, bodyLength) * 0.47))
+
+        self.init(
+            trackWidthInches: trackWidth,
+            maxSpeedInchesPerSecond: maxSpeed,
+            bodyWidthInches: bodyWidth,
+            bodyLengthInches: bodyLength,
+            collisionRadiusInches: collisionRadius,
+            intakeReachInches: intakeReach,
+            outtakeReachInches: outtakeReach,
+            intakePickupRangeInches: max(5.2, intakeReach + 0.8),
+            outtakeScoreRangeInches: max(5.0, outtakeReach + 0.5)
+        )
+    }
+}
+
+public enum ControllerButton: String, CaseIterable, Identifiable, Codable {
+    case l1 = "L1"
+    case l2 = "L2"
+    case r1 = "R1"
+    case r2 = "R2"
+    case a = "A"
+    case b = "B"
+    case x = "X"
+    case y = "Y"
+    case up = "UP"
+    case down = "DOWN"
+    case left = "LEFT"
+    case right = "RIGHT"
+
+    public var id: String { rawValue }
+}
+
+public enum DriveControlMode: String, CaseIterable, Identifiable, Codable {
+    case tank = "TANK"
+    case arcade2 = "ARCADE_2_STICK"
+    case dpad = "DPAD"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .tank:
+            return "Tank Drive"
+        case .arcade2:
+            return "2 Stick Arcade"
+        case .dpad:
+            return "D-Pad"
+        }
+    }
+}
+
+public enum ControllerAction: String, CaseIterable, Identifiable, Codable {
+    case intakeIn = "INTAKE_IN"
+    case intakeOut = "INTAKE_OUT"
+    case outakeOut = "OUTAKE_OUT"
+    case outakeIn = "OUTAKE_IN"
+    case ejecting = "EJECTING"
+    case sixWheelOn = "SIX_WHEEL_ON"
+    case sixWheelOff = "SIX_WHEEL_OFF"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .intakeIn:
+            return "Intake In"
+        case .intakeOut:
+            return "Intake Out"
+        case .outakeOut:
+            return "Outtake Out"
+        case .outakeIn:
+            return "Outtake In"
+        case .ejecting:
+            return "Ejecting (Timed)"
+        case .sixWheelOn:
+            return "6 Wheel Drive On"
+        case .sixWheelOff:
+            return "6 Wheel Drive Off"
+        }
+    }
+
+    public var defaultButton: ControllerButton {
+        switch self {
+        case .intakeIn:
+            return .l1
+        case .intakeOut:
+            return .l2
+        case .outakeOut:
+            return .r1
+        case .outakeIn:
+            return .r2
+        case .ejecting:
+            return .b
+        case .sixWheelOn:
+            return .y
+        case .sixWheelOff:
+            return .x
+        }
+    }
+}
+
+public enum ControllerMappingProgram: String, CaseIterable, Identifiable, Codable {
+    case goodebotSequence = "Goodebot Sequence"
+    case autonPlanner = "Auton Planner"
+    case basicBonkers = "Basic Bonkers"
+    case imageSelector = "Image Selector"
+    case portHealth = "Port Health"
+
+    public var id: String { rawValue }
+}
+
+public enum GoodebotBlueprintAutonAction: String, CaseIterable, Identifiable, Codable {
+    case driveForward = "DRIVE_FORWARD"
+    case driveBackward = "DRIVE_BACKWARD"
+    case turnLeft = "TURN_LEFT"
+    case turnRight = "TURN_RIGHT"
+    case intakeIn = "INTAKE_IN"
+    case intakeOut = "INTAKE_OUT"
+    case outakeOut = "OUTAKE_OUT"
+    case outakeIn = "OUTAKE_IN"
+    case ejecting = "EJECTING"
+    case pneumaticOn = "PNEUMATIC_ON"
+    case pneumaticOff = "PNEUMATIC_OFF"
+    case wait = "WAIT"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .driveForward:
+            return "Drive Forward"
+        case .driveBackward:
+            return "Drive Backward"
+        case .turnLeft:
+            return "Turn Left"
+        case .turnRight:
+            return "Turn Right"
+        case .intakeIn:
+            return "Intake In"
+        case .intakeOut:
+            return "Intake Out"
+        case .outakeOut:
+            return "Outtake Out"
+        case .outakeIn:
+            return "Outtake In"
+        case .ejecting:
+            return "Ejecting (Timed)"
+        case .pneumaticOn:
+            return "Pneumatic On"
+        case .pneumaticOff:
+            return "Pneumatic Off"
+        case .wait:
+            return "Wait"
+        }
+    }
+}
+
+public enum PlannerControllerAction: String, CaseIterable, Identifiable, Codable {
+    case intakeIn = "INTAKE_IN"
+    case intakeOut = "INTAKE_OUT"
+    case outakeOut = "OUTAKE_OUT"
+    case outakeIn = "OUTAKE_IN"
+    case recordStart = "RECORD_START"
+    case recordSave = "RECORD_SAVE"
+    case saveSlot = "SAVE_SLOT"
+    case compToggle = "COMP_TOGGLE"
+    case clearSlot = "CLEAR_SLOT"
+    case playSlot = "PLAY_SLOT"
+    case nextSlot = "NEXT_SLOT"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .intakeIn:
+            return "Intake In"
+        case .intakeOut:
+            return "Intake Out"
+        case .outakeOut:
+            return "Outtake Out"
+        case .outakeIn:
+            return "Outtake In"
+        case .recordStart:
+            return "Record (Toggle)"
+        case .recordSave:
+            return "Save Recording"
+        case .saveSlot:
+            return "Save Selected Slot"
+        case .compToggle:
+            return "Toggle Competition Mode"
+        case .clearSlot:
+            return "Clear Selected Slot"
+        case .playSlot:
+            return "Play Selected Slot"
+        case .nextSlot:
+            return "Next Save Slot"
+        }
+    }
+
+    public var defaultButton: ControllerButton {
+        switch self {
+        case .intakeIn:
+            return .l1
+        case .intakeOut:
+            return .l2
+        case .outakeOut:
+            return .r1
+        case .outakeIn:
+            return .r2
+        case .recordStart:
+            return .a
+        case .recordSave:
+            return .b
+        case .saveSlot:
+            return .up
+        case .compToggle:
+            return .down
+        case .clearSlot:
+            return .right
+        case .playSlot:
+            return .x
+        case .nextSlot:
+            return .y
+        }
+    }
+}

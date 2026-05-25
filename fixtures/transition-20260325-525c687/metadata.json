@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-525c687",
+  "sourceRef": "525c6874b310ed9c6992bd105e302171c325685b",
+  "sourceCommit": "525c6874b310ed9c6992bd105e302171c325685b",
+  "sourceDate": "2026-03-25T17:43:47-04:00",
+  "sourceSubject": "v1.35 - personalize auton targets and tighten vexcode detection",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

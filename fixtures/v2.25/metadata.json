@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.25",
+  "sourceRef": "v2.25",
+  "sourceCommit": "9a627136aa8aa3c191c0374e3999a6d737af0ff6",
+  "sourceDate": "2026-04-04T22:00:56-04:00",
+  "sourceSubject": "v2.25 Restore ringed Goodecode logo",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

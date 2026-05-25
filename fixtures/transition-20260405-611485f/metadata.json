@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-611485f",
+  "sourceRef": "611485ff8ad73a498acb0476de3992020aeaa4bb",
+  "sourceCommit": "611485ff8ad73a498acb0476de3992020aeaa4bb",
+  "sourceDate": "2026-04-05T22:00:17-04:00",
+  "sourceSubject": "Simplify import flow and trim startup copy",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

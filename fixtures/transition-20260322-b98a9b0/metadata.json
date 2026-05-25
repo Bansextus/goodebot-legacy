@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-b98a9b0",
+  "sourceRef": "b98a9b095feb137f1b862a61dec0e3772fb5e046",
+  "sourceCommit": "b98a9b095feb137f1b862a61dec0e3772fb5e046",
+  "sourceDate": "2026-03-22T15:56:08-04:00",
+  "sourceSubject": "v1.22 - add goodecode brain studio",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "goodecode",
+  "displayName": "Goodecode",
+  "description": "Language support for Goodecode, the Python-first native Goodebot workflow with PROS-compatible export targets.",
+  "version": "0.0.1",
+  "publisher": "goodebot",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "goodebot",
+    "goodecode",
+    "pros",
+    "robotics",
+    "vex",
+    "python"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "goodecode",
+        "aliases": [
+          "Goodecode",
+          "goodecode"
+        ],
+        "extensions": [
+          ".goode.py",
+          ".goodecode"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "goodecode",
+        "scopeName": "source.goodecode",
+        "path": "./syntaxes/goodecode.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "goodecode",
+        "path": "./snippets/goodecode.json"
+      }
+    ]
+  }
+}

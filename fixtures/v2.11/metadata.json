@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.11",
+  "sourceRef": "v2.11",
+  "sourceCommit": "d0e301e2f0b16d8e9a68675b00f3dd9153ad72ad",
+  "sourceDate": "2026-04-04T19:48:46-04:00",
+  "sourceSubject": "v2.11 Refresh Goodecode copy and Ocean defaults",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

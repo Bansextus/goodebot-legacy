@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-2b866d9",
+  "sourceRef": "2b866d990e2b625982f4fe426db045c12691e83e",
+  "sourceCommit": "2b866d990e2b625982f4fe426db045c12691e83e",
+  "sourceDate": "2026-03-21T16:59:56-04:00",
+  "sourceSubject": "v1.04 - reorder main workflow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

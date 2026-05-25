@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-cddb6cb",
+  "sourceRef": "cddb6cb722101f7301065e627e5a4fbe73ec49be",
+  "sourceCommit": "cddb6cb722101f7301065e627e5a4fbe73ec49be",
+  "sourceDate": "2026-03-26T15:20:51-04:00",
+  "sourceSubject": "v1.46 - rename runtime and move goodecode to tab 10",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

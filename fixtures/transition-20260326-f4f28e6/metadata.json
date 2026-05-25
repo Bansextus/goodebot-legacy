@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-f4f28e6",
+  "sourceRef": "f4f28e6c495a3229c3e421b0db12775c0eb8e21b",
+  "sourceCommit": "f4f28e6c495a3229c3e421b0db12775c0eb8e21b",
+  "sourceDate": "2026-03-26T23:58:52-04:00",
+  "sourceSubject": "v1.59 - make Tahera-scale import preview nonblocking",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

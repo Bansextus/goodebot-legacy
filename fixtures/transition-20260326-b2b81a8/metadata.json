@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-b2b81a8",
+  "sourceRef": "b2b81a8905298717ba667da9b1ad214d1b0144e6",
+  "sourceCommit": "b2b81a8905298717ba667da9b1ad214d1b0144e6",
+  "sourceDate": "2026-03-26T00:40:08-04:00",
+  "sourceSubject": "v1.43 - infer vex motor groups and preserve custom mechanisms",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

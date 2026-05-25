@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260324-0a7c684",
+  "sourceRef": "0a7c68421b9bd4f17a74e3dd5c478e3e2a573c06",
+  "sourceCommit": "0a7c68421b9bd4f17a74e3dd5c478e3e2a573c06",
+  "sourceDate": "2026-03-24T13:04:19-04:00",
+  "sourceSubject": "v1.30 - extend multi-brain port maps and refresh manuals",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-446c78c",
+  "sourceRef": "446c78c1195c48a2aa8657136a590bd50d987b4e",
+  "sourceCommit": "446c78c1195c48a2aa8657136a590bd50d987b4e",
+  "sourceDate": "2026-03-26T00:07:11-04:00",
+  "sourceSubject": "v1.42 - add reviewed vex import flow and fix branding refresh",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

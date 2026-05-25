@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-e223081",
+  "sourceRef": "e22308111b82372cef53564a724c2cb973a2d35a",
+  "sourceCommit": "e22308111b82372cef53564a724c2cb973a2d35a",
+  "sourceDate": "2026-03-26T23:35:44-04:00",
+  "sourceSubject": "v1.58 - split workspace warmup from interactive rendering",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

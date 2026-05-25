@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-38bc89c",
+  "sourceRef": "38bc89ceee76760002fa0f0e1c8461dd430d0d00",
+  "sourceCommit": "38bc89ceee76760002fa0f0e1c8461dd430d0d00",
+  "sourceDate": "2026-03-21T22:52:58-04:00",
+  "sourceSubject": "v1.18 - repair pros scaffold paths and refresh goodebot build",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

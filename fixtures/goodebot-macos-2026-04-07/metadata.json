@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "goodebot-macos-2026-04-07",
+  "sourceRef": "goodebot-macos-2026-04-07",
+  "sourceCommit": "da6a0f4edc5422e0c03e838944c69335e91aed29",
+  "sourceDate": "2026-04-05T22:02:05-04:00",
+  "sourceSubject": "Hide Goodebot web commands from extension",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

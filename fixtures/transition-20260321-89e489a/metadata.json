@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-89e489a",
+  "sourceRef": "89e489af1d672591957ac69380476c2e4693b67a",
+  "sourceCommit": "89e489af1d672591957ac69380476c2e4693b67a",
+  "sourceDate": "2026-03-21T20:42:37-04:00",
+  "sourceSubject": "v1.15 - simplify goodebot creation flow and intro riffs",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-dd5e08b",
+  "sourceRef": "dd5e08b2636460ddd422022a11800a479edf4647",
+  "sourceCommit": "dd5e08b2636460ddd422022a11800a479edf4647",
+  "sourceDate": "2026-03-25T18:05:25-04:00",
+  "sourceSubject": "v1.36 - tighten workspace personalization startup and footer injection",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

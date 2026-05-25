@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-60b0210",
+  "sourceRef": "60b021041e92c8c6c69f1cdbe240e4b1d73f7a24",
+  "sourceCommit": "60b021041e92c8c6c69f1cdbe240e4b1d73f7a24",
+  "sourceDate": "2026-03-22T21:29:27-04:00",
+  "sourceSubject": "v1.26 - harden packaged resource loading",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

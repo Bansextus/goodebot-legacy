@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-2030c10",
+  "sourceRef": "2030c10fdca187d03d9ab767160e2b6e655eb4b6",
+  "sourceCommit": "2030c10fdca187d03d9ab767160e2b6e655eb4b6",
+  "sourceDate": "2026-03-21T21:08:33-04:00",
+  "sourceSubject": "v1.16 - refine intro chimes and unify brain ports",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

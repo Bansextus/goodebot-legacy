@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260329-1c57fba",
+  "sourceRef": "1c57fba2e59562855dc549bff294e3029a8ac70d",
+  "sourceCommit": "1c57fba2e59562855dc549bff294e3029a8ac70d",
+  "sourceDate": "2026-03-29T02:52:46-04:00",
+  "sourceSubject": "v1.68 - expand create builder motor groups",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "name": "goodecode",
+  "displayName": "Goodecode",
+  "description": "Language support for Goodecode, the Python-first native Goodebot workflow with PROS-compatible export targets.",
+  "version": "0.0.1",
+  "publisher": "goodebot",
+  "license": "UNLICENSED",
+  "icon": "media/goodecode-icon.png",
+  "preview": false,
+  "galleryBanner": {
+    "color": "#132234",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/Bansextus/Goodebot",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bansextus/Goodebot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Bansextus/Goodebot/issues"
+  },
+  "qna": "https://github.com/Bansextus/Goodebot/discussions",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "goodebot",
+    "goodecode",
+    "pros",
+    "robotics",
+    "vex",
+    "python"
+  ],
+  "scripts": {
+    "package": "npx @vscode/vsce package",
+    "publish:patch": "npx @vscode/vsce publish patch",
+    "publish:minor": "npx @vscode/vsce publish minor"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "goodecode",
+        "aliases": [
+          "Goodecode",
+          "goodecode"
+        ],
+        "extensions": [
+          ".goode.py",
+          ".goodecode"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "goodecode",
+        "scopeName": "source.goodecode",
+        "path": "./syntaxes/goodecode.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "goodecode",
+        "path": "./snippets/goodecode.json"
+      }
+    ]
+  }
+}

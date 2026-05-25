@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-e0a19a1",
+  "sourceRef": "e0a19a113891c702ed1201ea1e03c58729b1fa3b",
+  "sourceCommit": "e0a19a113891c702ed1201ea1e03c58729b1fa3b",
+  "sourceDate": "2026-04-04T17:54:09-04:00",
+  "sourceSubject": "v2.7 Keep only user-facing text in chunk files",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

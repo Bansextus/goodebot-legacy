@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260405-39b05ec",
+  "sourceRef": "39b05ec2839d22726cae2d387aa4a176e9b64461",
+  "sourceCommit": "39b05ec2839d22726cae2d387aa4a176e9b64461",
+  "sourceDate": "2026-04-05T02:12:43-04:00",
+  "sourceSubject": "Trim Goodecode extension copy",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

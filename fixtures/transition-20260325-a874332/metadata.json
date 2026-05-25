@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-a874332",
+  "sourceRef": "a874332197e5ce933b3882ff2e6f63b10130a10b",
+  "sourceCommit": "a874332197e5ce933b3882ff2e6f63b10130a10b",
+  "sourceDate": "2026-03-25T18:10:40-04:00",
+  "sourceSubject": "v1.37 - let personilization snapshots restore workspace identity",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

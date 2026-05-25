@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.17",
+  "sourceRef": "v2.17",
+  "sourceCommit": "6df9c87a20bff32b50aa3d14db0a86cca4096e2b",
+  "sourceDate": "2026-04-04T21:12:03-04:00",
+  "sourceSubject": "v2.17 Align Goodecode sidebar icon with logo",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

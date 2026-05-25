@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-d759d1c",
+  "sourceRef": "d759d1c7fcfc0dfb2a1858b8b67f05c230204681",
+  "sourceCommit": "d759d1c7fcfc0dfb2a1858b8b67f05c230204681",
+  "sourceDate": "2026-04-04T23:59:14-04:00",
+  "sourceSubject": "v2.28 Add web Goodebot sessions and toolbar build flow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

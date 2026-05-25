@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-8d97568",
+  "sourceRef": "8d97568ccf29f311550567c86cfdd7b08bfd6949",
+  "sourceCommit": "8d97568ccf29f311550567c86cfdd7b08bfd6949",
+  "sourceDate": "2026-03-21T16:58:57-04:00",
+  "sourceSubject": "v1.03 - unify control profile layout",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

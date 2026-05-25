@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.1",
+  "sourceRef": "v1.1",
+  "sourceCommit": "d741121d50e038480eacf067d8ec7e5057f85e5c",
+  "sourceDate": "2026-04-03T23:06:55-04:00",
+  "sourceSubject": "Add native Goodecode workflow and VS Code scaffold",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

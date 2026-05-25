@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-6c2796b",
+  "sourceRef": "6c2796b95042c94e290f4ba9dc305a22c5a1337d",
+  "sourceCommit": "6c2796b95042c94e290f4ba9dc305a22c5a1337d",
+  "sourceDate": "2026-03-25T17:39:32-04:00",
+  "sourceSubject": "v1.34 - add workspace personalization core and vexcode import",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

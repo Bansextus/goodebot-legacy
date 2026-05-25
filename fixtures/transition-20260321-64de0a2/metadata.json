@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-64de0a2",
+  "sourceRef": "64de0a25e8e77a80d06bb02dc21b5468661119ca",
+  "sourceCommit": "64de0a25e8e77a80d06bb02dc21b5468661119ca",
+  "sourceDate": "2026-03-21T23:17:00-04:00",
+  "sourceSubject": "v1.19 - restore fresh-build splash and documents launch",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

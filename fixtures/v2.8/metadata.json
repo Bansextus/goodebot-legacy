@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.8",
+  "sourceRef": "v2.8",
+  "sourceCommit": "d25bddc4d493d4c0afaf373be9d0a03fc405a55d",
+  "sourceDate": "2026-04-04T18:23:35-04:00",
+  "sourceSubject": "v2.8 Restore custom chunk 001 and add clean chunk 002",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260501-11c8a52",
+  "sourceRef": "11c8a527befbbfa7d421b7b54bd04e9fff1b7a5c",
+  "sourceCommit": "11c8a527befbbfa7d421b7b54bd04e9fff1b7a5c",
+  "sourceDate": "2026-05-01T23:09:19-04:00",
+  "sourceSubject": "Revise README for Goodebot app overview and instructions",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

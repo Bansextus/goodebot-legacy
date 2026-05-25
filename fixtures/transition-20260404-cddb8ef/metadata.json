@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-cddb8ef",
+  "sourceRef": "cddb8ef71ad60eb3e0869655fa29b18f3ee2ebfb",
+  "sourceCommit": "cddb8ef71ad60eb3e0869655fa29b18f3ee2ebfb",
+  "sourceDate": "2026-04-04T19:30:28-04:00",
+  "sourceSubject": "v2.10 Tighten Goodecode install flow and deploy gating",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

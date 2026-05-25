@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.19",
+  "sourceRef": "v2.19",
+  "sourceCommit": "16c9d38a2b24e72f7660ba02cb66e68cac67d31c",
+  "sourceDate": "2026-04-04T21:20:22-04:00",
+  "sourceSubject": "v2.19 Maximize Goodecode icon fill",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

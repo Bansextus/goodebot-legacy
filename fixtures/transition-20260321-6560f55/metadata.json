@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-6560f55",
+  "sourceRef": "6560f55dd68109b8adaa0d6effa81250b228e5cf",
+  "sourceCommit": "6560f55dd68109b8adaa0d6effa81250b228e5cf",
+  "sourceDate": "2026-03-21T17:11:01-04:00",
+  "sourceSubject": "v1.12 - add blueprint action ui builder",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260324-24286a9",
+  "sourceRef": "24286a960bf61c4125d7dfc62d5db9734b92dbf0",
+  "sourceCommit": "24286a960bf61c4125d7dfc62d5db9734b92dbf0",
+  "sourceDate": "2026-03-24T14:17:24-04:00",
+  "sourceSubject": "v1.33 - tighten bansextus enter transition",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

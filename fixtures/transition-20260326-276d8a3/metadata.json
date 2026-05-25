@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-276d8a3",
+  "sourceRef": "276d8a3d4c3f2ac86f8fd4f7904da894da84f5fe",
+  "sourceCommit": "276d8a3d4c3f2ac86f8fd4f7904da894da84f5fe",
+  "sourceDate": "2026-03-26T22:16:27-04:00",
+  "sourceSubject": "v1.57 - cache effective port maps for imported workspaces",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

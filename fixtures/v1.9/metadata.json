@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.9",
+  "sourceRef": "v1.9",
+  "sourceCommit": "1e97422272e622b792555fb230c325950b0a725b",
+  "sourceDate": "2026-04-04T00:14:59-04:00",
+  "sourceSubject": "Move Goodecode workflow into Studio tab",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

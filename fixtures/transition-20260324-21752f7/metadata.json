@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260324-21752f7",
+  "sourceRef": "21752f7ac9cbc319c2b64cb56bef9a492681e21f",
+  "sourceCommit": "21752f7ac9cbc319c2b64cb56bef9a492681e21f",
+  "sourceDate": "2026-03-24T14:05:01-04:00",
+  "sourceSubject": "v1.32 - surface inter-brain links in port map",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

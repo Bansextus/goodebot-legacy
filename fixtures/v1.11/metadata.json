@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v1.11",
+  "sourceRef": "v1.11",
+  "sourceCommit": "9e6f18249891389938d2e21416d54d3994e66bf8",
+  "sourceDate": "2026-04-04T12:33:14-04:00",
+  "sourceSubject": "Make Goodebot install page YAML-driven",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.20",
+  "sourceRef": "v2.20",
+  "sourceCommit": "adc7caaa23373bb6a71de463614d05d44f762745",
+  "sourceDate": "2026-04-04T21:27:03-04:00",
+  "sourceSubject": "v2.20 Restore blocky Goodecode icon style",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "legacyVersion": "transition-20260519-f5c80e4",
+  "sourceRef": "f5c80e4300aeef34fa77fdffa1a18224705e03cd",
+  "sourceCommit": "f5c80e4300aeef34fa77fdffa1a18224705e03cd",
+  "sourceDate": "2026-05-19T10:02:57-04:00",
+  "sourceSubject": "Update Goodebot deploy flow and dev tooling",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "Goodebot_app/Sources/GoodebotMacUI/Views/App/RootView.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260403-0e07e5c",
+  "sourceRef": "0e07e5c7f97596e86619507a382e7dc79577c151",
+  "sourceCommit": "0e07e5c7f97596e86619507a382e7dc79577c151",
+  "sourceDate": "2026-04-03T23:18:22-04:00",
+  "sourceSubject": "Use Goodecode manifest for brain slot names",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

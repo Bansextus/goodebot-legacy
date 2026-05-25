@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260330-dcd5153",
+  "sourceRef": "dcd5153c7d0e16ed9e5eebf76bf4528cb6e984ae",
+  "sourceCommit": "dcd5153c7d0e16ed9e5eebf76bf4528cb6e984ae",
+  "sourceDate": "2026-03-30T14:58:18-04:00",
+  "sourceSubject": "v1.69 - relax create wizard copy and spacing",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

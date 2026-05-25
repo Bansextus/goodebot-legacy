@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260322-2a53c28",
+  "sourceRef": "2a53c283126621d09fed3524de8be9134e83339e",
+  "sourceCommit": "2a53c283126621d09fed3524de8be9134e83339e",
+  "sourceDate": "2026-03-22T22:17:00-04:00",
+  "sourceSubject": "v1.27 - stabilize small-screen launch and create flow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

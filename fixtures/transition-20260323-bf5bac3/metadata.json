@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260323-bf5bac3",
+  "sourceRef": "bf5bac3c7f5389ceb03f664dedd07cc4950333fa",
+  "sourceCommit": "bf5bac3c7f5389ceb03f664dedd07cc4950333fa",
+  "sourceDate": "2026-03-23T16:38:17-04:00",
+  "sourceSubject": "v1.29 - add code manual and workspace tooling polish",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

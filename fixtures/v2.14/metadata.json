@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.14",
+  "sourceRef": "v2.14",
+  "sourceCommit": "b0b690485e25b22c5aeb2d0aea38364c59ff706b",
+  "sourceDate": "2026-04-04T20:57:41-04:00",
+  "sourceSubject": "v2.14 Restore classic Goodecode Studio background",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

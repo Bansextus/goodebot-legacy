@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260321-ddcb818",
+  "sourceRef": "ddcb8184c6eff71a094cc79e2dfa9e75125a18e7",
+  "sourceCommit": "ddcb8184c6eff71a094cc79e2dfa9e75125a18e7",
+  "sourceDate": "2026-03-21T21:11:10-04:00",
+  "sourceSubject": "v1.17 - set ion gate as default intro",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

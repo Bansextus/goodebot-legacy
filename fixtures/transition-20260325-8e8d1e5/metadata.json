@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260325-8e8d1e5",
+  "sourceRef": "8e8d1e533a60054fc2671e62cdc2d61b68de8317",
+  "sourceCommit": "8e8d1e533a60054fc2671e62cdc2d61b68de8317",
+  "sourceDate": "2026-03-25T23:25:14-04:00",
+  "sourceSubject": "v1.41 - formalize import chooser and personalize imported hardware",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}

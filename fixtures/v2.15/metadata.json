@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "v2.15",
+  "sourceRef": "v2.15",
+  "sourceCommit": "e751141f30b1c1366196aab14aefaf870501a888",
+  "sourceDate": "2026-04-04T21:03:14-04:00",
+  "sourceSubject": "v2.15 Add Goodebot ring motif to Goodecode logo",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

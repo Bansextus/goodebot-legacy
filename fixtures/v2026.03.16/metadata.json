@@ -1,0 +1,12 @@
+{
+  "legacyVersion": "v2026.03.16",
+  "sourceRef": "v2026.03.16",
+  "sourceCommit": "cfb8674515e16249c2e8cee6bbea27278dda5f4a",
+  "sourceDate": "2026-03-16T17:07:03-04:00",
+  "sourceSubject": "Windows UI + CLI release cleanup",
+  "fixtureKind": "setup-pre-personalized",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md"
+  ]
+}

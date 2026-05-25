@@ -1,0 +1,18 @@
+{
+  "legacyVersion": "transition-20260404-9cf2c8b",
+  "sourceRef": "9cf2c8b731645b0060c21347c8937bf71408fd83",
+  "sourceCommit": "9cf2c8b731645b0060c21347c8937bf71408fd83",
+  "sourceDate": "2026-04-04T15:14:06-04:00",
+  "sourceSubject": "v2.6 Split full project text into 5000-word chunks",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

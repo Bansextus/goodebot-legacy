@@ -1,0 +1,19 @@
+{
+  "legacyVersion": "transition-20260524-d715a3c",
+  "sourceRef": "d715a3c405763a697262e5be4ad61681dde121cc",
+  "sourceCommit": "d715a3c405763a697262e5be4ad61681dde121cc",
+  "sourceDate": "2026-05-24T11:36:09-04:00",
+  "sourceSubject": "Fix Goodebot dev launch and expand builder workflow",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift",
+    "Goodebot_app/Sources/GoodebotMacUI/Views/App/RootView.swift",
+    "vscode/goodecode-extension/package.json"
+  ]
+}

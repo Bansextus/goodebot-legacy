@@ -1,0 +1,17 @@
+{
+  "legacyVersion": "transition-20260326-53ba58a",
+  "sourceRef": "53ba58afe239e2d9603cc3f460b39e363f6ae0da",
+  "sourceCommit": "53ba58afe239e2d9603cc3f460b39e363f6ae0da",
+  "sourceDate": "2026-03-26T22:11:07-04:00",
+  "sourceSubject": "v1.56 - remove imported workspace main-thread stalls",
+  "fixtureKind": "setup-pre-personalized-transition",
+  "migrationTarget": "latest",
+  "extractedPaths": [
+    "README.md",
+    "Goodebot_app/Info.plist",
+    "Goodebot_app/Package.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/GoodebotWorkspaceBlueprintDocument.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/TaheraModel.swift",
+    "Goodebot_app/Sources/GoodebotCore/Models/Types.swift"
+  ]
+}
